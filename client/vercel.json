@@ -1,9 +1,18 @@
+
 {
   "framework": "vite",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://replace-with-your-render-host.invalid/api/:path*" },
-    { "source": "/sitemap.xml", "destination": "https://replace-with-your-render-host.invalid/sitemap.xml" },
-    { "source": "/((?!api/|assets/|places/|licenses/|.*\\.[^/]+$).*)", "destination": "/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://travelindia-api.onrender.com/api/:path*"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://travelindia-api.onrender.com/sitemap.xml"
+    },
+    {
+      "source": "/((?!api/|assets/|places/|licenses/|.*\\.[^/]+$).*)",
+      "destination": "/index.html"
+    }
   ]
 }
-
