@@ -1,0 +1,114 @@
+{
+  "Rajasthan": {
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mehrangarh_Fort_sanhita.jpg",
+    "image": "/places/rajasthan.jpg",
+    "author": "Sanhitasinha"
+  },
+  "Agra": {
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Taj_Mahal_(Edited).jpeg",
+    "image": "/places/agra.jpg",
+    "author": "Yann; edited by Jim Carter"
+  },
+  "Jaisalmer": {
+    "image": "/places/jaisalmer.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Jaisalmer_forteresse.jpg",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "license": "CC BY-SA 3.0",
+    "author": "Gérard Janot"
+  },
+  "Kolkata": {
+    "image": "/places/kolkata.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Victoria_Memorial_situated_in_Kolkata.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "license": "CC BY-SA 4.0",
+    "author": "Subhrajyoti07"
+  },
+  "Meghalaya": {
+    "image": "/places/meghalaya.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:NohKaLikai_Falls_V2_Wiki.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "license": "CC BY-SA 4.0",
+    "author": "Vikramjit Kakati"
+  },
+  "Ooty": {
+    "image": "/places/ooty.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Ooty_Lake_in_Tamil_Nadu_04.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "license": "CC BY-SA 4.0",
+    "author": "Pinakpani"
+  },
+  "Puri": {
+    "image": "/places/puri.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Shri_Jagannath_temple.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "license": "CC BY-SA 3.0",
+    "author": "Prachites"
+  },
+  "Ladakh": {
+    "image": "/places/ladakh.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Leh_Palace_2011.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "license": "CC BY-SA 4.0",
+    "author": "KennyOMG"
+  },
+  "Shimla": {
+    "image": "/places/shimla.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Landscape_of_Shimla_,_Himachal_Pradesh.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "license": "CC BY-SA 4.0",
+    "author": "Navneet Sharma"
+  },
+  "Rishikesh": {
+    "image": "/places/rishikesh.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Rishikesh-Lakshman_Jhula_by_Kaustubh_Nayyar.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "license": "CC BY-SA 4.0",
+    "author": "KaustubhNayyar"
+  },
+  "Munnar": {
+    "image": "/places/munnar.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Munnar_Overview.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "license": "CC BY-SA 4.0",
+    "author": "Kondephy"
+  },
+  "Sikkim": {
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "image": "/places/sikkim.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Ashinpt at enwiki",
+    "source": "https://commons.wikimedia.org/wiki/File:Kangch-Goechala.jpg"
+  },
+  "Mumbai": {
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "image": "/places/mumbai.jpg",
+    "license": "CC BY 3.0",
+    "author": "Sailko",
+    "source": "https://commons.wikimedia.org/wiki/File:Chhatrapati_shivaji_terminus,_esterno_01.jpg"
+  },
+  "Delhi": {
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "image": "/places/delhi.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "AKS.9955",
+    "source": "https://commons.wikimedia.org/wiki/File:India_Gate_front.jpg"
+  },
+  "Varanasi": {
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "image": "/places/varanasi.jpg",
+    "license": "CC BY 4.0",
+    "author": "Vyacheslav Argenberg",
+    "source": "https://commons.wikimedia.org/wiki/File:Varanasi,_India,_Ghats,_Cremation_ceremony_in_progress.jpg"
+  },
+  "Andaman": {
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "image": "/places/andaman.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Harvinder Chandigarh",
+    "source": "https://commons.wikimedia.org/wiki/File:Radha_Nagar_beach,_Havelock_Island,_Andamn,_India-_Sun_set_view.jpg"
+  }
+}

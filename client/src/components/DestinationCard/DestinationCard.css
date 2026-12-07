@@ -1,0 +1,390 @@
+/* ==========================================================
+   DESTINATION CARD
+========================================================== */
+
+.destination-card{
+
+    position:relative;
+
+    background:#ffffff;
+
+    border-radius:28px;
+
+    overflow:hidden;
+
+    display:flex;
+
+    flex-direction:column;
+
+    transition:.45s ease;
+
+    box-shadow:
+        0 12px 35px rgba(15,23,42,.08);
+
+    height:100%;
+
+}
+
+.destination-card:hover{
+
+    transform:translateY(-12px);
+
+    box-shadow:
+        0 25px 60px rgba(37,99,235,.18);
+
+}
+
+/* ==========================================================
+   IMAGE
+========================================================== */
+
+.destination-image{
+
+    position:relative;
+
+    width:100%;
+
+    height:270px;
+
+    overflow:hidden;
+
+}
+
+.destination-image img{
+
+    width:100%;
+
+    height:100%;
+
+    object-fit:cover;
+
+    transition:.7s;
+
+}
+
+.destination-card:hover img{
+
+    transform:scale(1.12);
+
+}
+
+/* ==========================================================
+   IMAGE OVERLAY
+========================================================== */
+
+.image-overlay{
+
+    position:absolute;
+
+    inset:0;
+
+    background:linear-gradient(
+        to top,
+        rgba(0,0,0,.45),
+        rgba(0,0,0,.08),
+        transparent
+    );
+
+}
+
+/* ==========================================================
+   RATING BADGE
+========================================================== */
+
+.destination-rating{
+
+    position:absolute;
+
+    top:18px;
+
+    right:18px;
+
+    display:flex;
+
+    align-items:center;
+
+    gap:8px;
+
+    padding:10px 16px;
+
+    background:rgba(255,255,255,.92);
+
+    backdrop-filter:blur(12px);
+
+    border-radius:50px;
+
+    font-size:15px;
+
+    font-weight:700;
+
+    color:#111827;
+
+    box-shadow:
+        0 8px 20px rgba(0,0,0,.12);
+
+}
+
+.destination-rating svg{
+
+    color:#FFC107;
+
+}
+
+/* ==========================================================
+   CONTENT
+========================================================== */
+
+.destination-content{
+
+    padding:26px;
+
+    display:flex;
+
+    flex-direction:column;
+
+    flex:1;
+
+}
+
+/* ==========================================================
+   LOCATION
+========================================================== */
+
+.destination-location{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:8px;
+
+    color:#2563eb;
+
+    font-size:15px;
+
+    font-weight:600;
+
+    margin-bottom:14px;
+
+}
+
+.destination-location svg{
+
+    color:#ef4444;
+
+}
+
+/* ==========================================================
+   TITLE
+========================================================== */
+
+.destination-content h3{
+
+    font-size:30px;
+
+    color:#111827;
+
+    font-weight:800;
+
+    margin-bottom:14px;
+
+}
+
+/* ==========================================================
+   DESCRIPTION
+========================================================== */
+
+.destination-description{
+
+    color:#6b7280;
+
+    line-height:1.8;
+
+    font-size:16px;
+
+    margin-bottom:30px;
+
+    flex:1;
+
+}
+
+/* ==========================================================
+   FOOTER
+========================================================== */
+
+.destination-footer{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    gap:15px;
+
+}
+
+/* ==========================================================
+   PRICE
+========================================================== */
+
+.destination-price small{
+
+    display:block;
+
+    color:#94a3b8;
+
+    margin-bottom:5px;
+
+}
+
+.destination-price h4{
+
+    font-size:28px;
+
+    color:#00b894;
+
+    font-weight:800;
+
+}
+
+/* ==========================================================
+   BUTTON
+========================================================== */
+
+.destination-footer button{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:10px;
+
+    border:none;
+
+    padding:14px 22px;
+
+    border-radius:14px;
+
+    cursor:pointer;
+
+    background:linear-gradient(
+        135deg,
+        #2563eb,
+        #1d4ed8
+    );
+
+    color:white;
+
+    font-size:15px;
+
+    font-weight:700;
+
+    transition:.35s;
+
+}
+
+.destination-footer button:hover{
+
+    transform:translateY(-3px);
+
+    box-shadow:
+        0 12px 30px rgba(37,99,235,.35);
+
+}
+
+.destination-footer button svg{
+
+    transition:.35s;
+
+}
+
+.destination-footer button:hover svg{
+
+    transform:translateX(5px);
+
+}
+
+/* ==========================================================
+   TOP GLOW
+========================================================== */
+
+.destination-card::before{
+
+    content:"";
+
+    position:absolute;
+
+    width:170px;
+
+    height:170px;
+
+    background:rgba(37,99,235,.08);
+
+    border-radius:50%;
+
+    top:-90px;
+
+    right:-90px;
+
+    transition:.45s;
+
+}
+
+.destination-card:hover::before{
+
+    transform:scale(1.5);
+
+}
+
+/* ==========================================================
+   RESPONSIVE
+========================================================== */
+
+@media(max-width:992px){
+
+.destination-image{
+
+height:240px;
+
+}
+
+.destination-content{
+
+padding:22px;
+
+}
+
+.destination-content h3{
+
+font-size:26px;
+
+}
+
+}
+
+@media(max-width:768px){
+
+.destination-image{
+
+height:220px;
+
+}
+
+.destination-footer{
+
+flex-direction:column;
+
+align-items:flex-start;
+
+}
+
+.destination-footer button{
+
+width:100%;
+
+justify-content:center;
+
+}
+
+}

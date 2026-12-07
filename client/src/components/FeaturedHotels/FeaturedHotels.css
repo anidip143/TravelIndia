@@ -1,0 +1,35 @@
+.featured-hotels{
+
+    padding:100px 50px;
+
+    background:#ffffff;
+
+    text-align:center;
+}
+
+.featured-hotels h1{
+
+    font-size:42px;
+
+    margin-bottom:15px;
+}
+
+.featured-hotels p{
+
+    color:#666;
+
+    margin-bottom:60px;
+
+    font-size:18px;
+}
+
+.hotel-grid{
+
+    display:grid;
+
+    grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+
+    gap:35px;
+
+    justify-items:center;
+}

@@ -1,0 +1,37 @@
+.categories{
+
+    padding:100px 50px;
+
+    background:#F8F9FA;
+
+    text-align:center;
+}
+
+.categories h1{
+
+    font-size:42px;
+
+    color:#222;
+
+    margin-bottom:15px;
+}
+
+.categories p{
+
+    color:#666;
+
+    font-size:18px;
+
+    margin-bottom:60px;
+}
+
+.category-grid{
+
+    display:grid;
+
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+
+    gap:35px;
+
+    justify-items:center;
+}

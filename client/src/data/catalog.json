@@ -1,0 +1,279 @@
+[
+  {
+    "id": 1,
+    "name": "Goa",
+    "location": "Goa",
+    "state": "Goa",
+    "category": "Beach",
+    "rating": 4.8,
+    "price": 4999,
+    "description": "Goa is India's most famous beach destination with beautiful beaches, Portuguese architecture, delicious seafood, vibrant nightlife and exciting water sports.",
+    "bestTime": "November - February",
+    "thingsToDo": [
+      "Beach Activities",
+      "Scuba Diving",
+      "Parasailing",
+      "Jet Ski",
+      "Nightlife",
+      "Shopping"
+    ],
+    "travelTips": "Carry sunscreen, stay hydrated, and book hotels in advance during the tourist season.",
+    "coordinates": [
+      15.49,
+      73.83
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Manali",
+    "location": "Himachal Pradesh",
+    "state": "Himachal Pradesh",
+    "category": "Adventure",
+    "rating": 4.7,
+    "price": 6999,
+    "description": "Manali is a beautiful hill station famous for snow-covered mountains, adventure sports, scenic valleys and breathtaking Himalayan views.",
+    "bestTime": "October - March",
+    "thingsToDo": [
+      "Snow Activities",
+      "Paragliding",
+      "River Rafting",
+      "Camping",
+      "Solang Valley"
+    ],
+    "travelTips": "Carry warm clothes and check the weather forecast before travelling.",
+    "coordinates": [
+      32.24,
+      77.19
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Kerala",
+    "location": "Kerala",
+    "state": "Kerala",
+    "category": "Backwaters",
+    "rating": 4.9,
+    "price": 5999,
+    "description": "Kerala is famous for backwaters, tea plantations, houseboats, beaches and Ayurvedic wellness.",
+    "bestTime": "September - March",
+    "thingsToDo": [
+      "Houseboat Ride",
+      "Tea Gardens",
+      "Ayurveda",
+      "Beaches",
+      "Wildlife Safari"
+    ],
+    "travelTips": "Visit Munnar and Alleppey for the best experience.",
+    "coordinates": [
+      9.5,
+      76.34
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Jaipur",
+    "location": "Rajasthan",
+    "state": "Rajasthan",
+    "category": "Historical",
+    "rating": 4.6,
+    "price": 6299,
+    "description": "Jaipur, the Pink City, is famous for magnificent forts, royal palaces, colourful markets and rich Rajasthani culture.",
+    "bestTime": "October - February",
+    "thingsToDo": [
+      "Amber Fort",
+      "City Palace",
+      "Hawa Mahal",
+      "Shopping",
+      "Street Food"
+    ],
+    "travelTips": "Wear comfortable shoes while exploring forts and palaces.",
+    "coordinates": [
+      26.91,
+      75.79
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Darjeeling",
+    "location": "West Bengal",
+    "state": "West Bengal",
+    "category": "Hill Station",
+    "rating": 4.7,
+    "price": 5499,
+    "description": "Darjeeling is famous for tea gardens, the Toy Train, cool climate and panoramic views of Kanchenjunga.",
+    "bestTime": "March - June",
+    "thingsToDo": [
+      "Tiger Hill",
+      "Toy Train",
+      "Tea Gardens",
+      "Peace Pagoda",
+      "Shopping"
+    ],
+    "travelTips": "Wake up early to enjoy the sunrise at Tiger Hill.",
+    "coordinates": [
+      27.04,
+      88.26
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Kashmir",
+    "location": "Jammu & Kashmir",
+    "state": "Jammu & Kashmir",
+    "category": "Hill Station",
+    "rating": 4.9,
+    "price": 7999,
+    "description": "Kashmir, known as Heaven on Earth, offers snow-covered mountains, valleys, lakes and unforgettable natural beauty.",
+    "bestTime": "April - October",
+    "thingsToDo": [
+      "Shikara Ride",
+      "Gondola Ride",
+      "Snow Activities",
+      "Photography",
+      "Local Shopping"
+    ],
+    "travelTips": "Carry warm clothes throughout the year because temperatures can change quickly.",
+    "coordinates": [
+      34.08,
+      74.8
+    ]
+  },
+  {
+    "id": 7,
+    "name": "Rishikesh",
+    "location": "Uttarakhand",
+    "state": "Uttarakhand",
+    "category": "Adventure",
+    "rating": 4.8,
+    "price": 5800,
+    "description": "A riverside escape for white-water adventure, yoga, forest walks and Himalayan calm.",
+    "bestTime": "September - April",
+    "thingsToDo": [
+      "River Rafting",
+      "Ganga Aarti",
+      "Yoga Session",
+      "Cliff Jumping",
+      "Cafés"
+    ],
+    "travelTips": "Book rafting with a certified operator and keep evenings free for the riverfront.",
+    "coordinates": [
+      30.09,
+      78.27
+    ]
+  },
+  {
+    "id": 8,
+    "name": "Varanasi",
+    "location": "Uttar Pradesh",
+    "state": "Uttar Pradesh",
+    "category": "Historical",
+    "rating": 4.8,
+    "price": 4900,
+    "description": "Ancient ghats, sacred rituals and an atmosphere unlike anywhere else in India.",
+    "bestTime": "October - March",
+    "thingsToDo": [
+      "Sunrise Boat Ride",
+      "Ganga Aarti",
+      "Old City Walk",
+      "Silk Shopping",
+      "Street Food"
+    ],
+    "travelTips": "Take an early boat ride for the quietest, most atmospheric view of the ghats.",
+    "coordinates": [
+      25.32,
+      82.97
+    ]
+  },
+  {
+    "id": 9,
+    "name": "Andaman",
+    "location": "Andaman & Nicobar",
+    "state": "Andaman & Nicobar",
+    "category": "Beach",
+    "rating": 4.9,
+    "price": 9500,
+    "description": "Turquoise water, coral reefs and unhurried island days far from the ordinary.",
+    "bestTime": "October - May",
+    "thingsToDo": [
+      "Scuba Diving",
+      "Island Hopping",
+      "Snorkelling",
+      "Sunset Cruise",
+      "Beach Picnic"
+    ],
+    "travelTips": "Reserve ferries and water activities before you arrive during the high season.",
+    "coordinates": [
+      11.62,
+      92.73
+    ]
+  },
+  {
+    "id": 10,
+    "name": "Munnar",
+    "location": "Kerala",
+    "state": "Kerala",
+    "category": "Hill Station",
+    "rating": 4.8,
+    "price": 6200,
+    "description": "Velvet tea gardens, misty viewpoints and cool mountain air in Kerala’s highlands.",
+    "bestTime": "September - March",
+    "thingsToDo": [
+      "Tea Estate Walk",
+      "Eravikulam Park",
+      "Sunrise Point",
+      "Spice Tasting",
+      "Waterfalls"
+    ],
+    "travelTips": "Carry a light jacket and plan outdoor viewpoints before afternoon mist arrives.",
+    "coordinates": [
+      10.09,
+      77.06
+    ]
+  },
+  {
+    "id": 11,
+    "name": "Ooty",
+    "location": "Tamil Nadu",
+    "state": "Tamil Nadu",
+    "category": "Hill Station",
+    "rating": 4.7,
+    "price": 5700,
+    "description": "A graceful Nilgiri retreat of gardens, heritage railways and rolling blue hills.",
+    "bestTime": "March - June",
+    "thingsToDo": [
+      "Toy Train",
+      "Botanical Garden",
+      "Tea Museum",
+      "Doddabetta Peak",
+      "Lake Boating"
+    ],
+    "travelTips": "Weekdays are quieter for the toy train; reserve tickets as early as possible.",
+    "coordinates": [
+      11.41,
+      76.7
+    ]
+  },
+  {
+    "id": 12,
+    "name": "Jaisalmer",
+    "location": "Rajasthan",
+    "state": "Rajasthan",
+    "category": "Historical",
+    "rating": 4.8,
+    "price": 7100,
+    "description": "Golden sandstone, living forts and desert nights under an immense star-filled sky.",
+    "bestTime": "October - February",
+    "thingsToDo": [
+      "Fort Walk",
+      "Desert Safari",
+      "Folk Music",
+      "Havelis",
+      "Stargazing"
+    ],
+    "travelTips": "Choose a reputable desert camp and bring a warm layer for cool desert evenings.",
+    "coordinates": [
+      26.92,
+      70.91
+    ]
+  }
+]

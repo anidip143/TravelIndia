@@ -1,0 +1,156 @@
+{
+  "Goa": {
+    "name": "Basilica of Bom Jesus",
+    "coordinates": [
+      15.5009,
+      73.9116
+    ]
+  },
+  "Manali": {
+    "name": "Hadimba Temple",
+    "coordinates": [
+      32.2484,
+      77.1805
+    ]
+  },
+  "Kerala": {
+    "name": "Alappuzha Beach",
+    "coordinates": [
+      9.4924,
+      76.3177
+    ]
+  },
+  "Jaipur": {
+    "name": "Amber Fort",
+    "coordinates": [
+      26.9855,
+      75.8513
+    ]
+  },
+  "Darjeeling": {
+    "name": "Batasia Loop",
+    "coordinates": [
+      27.0158,
+      88.2476
+    ]
+  },
+  "Kashmir": {
+    "name": "Shalimar Bagh",
+    "coordinates": [
+      34.1496,
+      74.8732
+    ]
+  },
+  "Rishikesh": {
+    "name": "Triveni Ghat",
+    "coordinates": [
+      30.1034,
+      78.3047
+    ]
+  },
+  "Varanasi": {
+    "name": "Dashashwamedh Ghat",
+    "coordinates": [
+      25.3076,
+      83.0108
+    ]
+  },
+  "Andaman": {
+    "name": "Cellular Jail",
+    "coordinates": [
+      11.6746,
+      92.7479
+    ]
+  },
+  "Munnar": {
+    "name": "Tea Museum",
+    "coordinates": [
+      10.0954,
+      77.0523
+    ]
+  },
+  "Ooty": {
+    "name": "Botanical Gardens",
+    "coordinates": [
+      11.4189,
+      76.7117
+    ]
+  },
+  "Jaisalmer": {
+    "name": "Jaisalmer Fort",
+    "coordinates": [
+      26.9124,
+      70.9133
+    ]
+  },
+  "Ladakh": {
+    "name": "Leh Palace",
+    "coordinates": [
+      34.1655,
+      77.5842
+    ]
+  },
+  "Shimla": {
+    "name": "The Ridge",
+    "coordinates": [
+      31.1047,
+      77.1751
+    ]
+  },
+  "Rajasthan": {
+    "name": "Mehrangarh Fort",
+    "coordinates": [
+      26.298,
+      73.0184
+    ]
+  },
+  "Sikkim": {
+    "name": "Rumtek Monastery",
+    "coordinates": [
+      27.2889,
+      88.5611
+    ]
+  },
+  "Meghalaya": {
+    "name": "Ward’s Lake",
+    "coordinates": [
+      25.5757,
+      91.8873
+    ]
+  },
+  "Agra": {
+    "name": "Taj Mahal",
+    "coordinates": [
+      27.1751,
+      78.0421
+    ]
+  },
+  "Kolkata": {
+    "name": "Victoria Memorial",
+    "coordinates": [
+      22.5448,
+      88.3426
+    ]
+  },
+  "Mumbai": {
+    "name": "Gateway of India",
+    "coordinates": [
+      18.922,
+      72.8347
+    ]
+  },
+  "Delhi": {
+    "name": "India Gate",
+    "coordinates": [
+      28.6129,
+      77.2295
+    ]
+  },
+  "Puri": {
+    "name": "Jagannath Temple",
+    "coordinates": [
+      19.8048,
+      85.8182
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+.category-card{
+
+    background:white;
+
+    border-radius:20px;
+
+    padding:35px 20px;
+
+    text-align:center;
+
+    cursor:pointer;
+
+    transition:0.3s;
+
+    box-shadow:0 8px 25px rgba(0,0,0,.08);
+
+    width:230px;
+}
+
+.category-card:hover{
+
+    transform:translateY(-10px);
+
+    background:#0D6EFD;
+
+    color:white;
+}
+
+.category-icon {
+    font-size: 65px;
+    color: #0D6EFD;
+    margin-bottom: 20px;
+    transition: 0.3s;
+}
+
+.category-card:hover .category-icon {
+    color: white;
+    transform: scale(1.15);
+}
+.category-card h3{
+
+    font-size:22px;
+
+    font-weight:600;
+}

@@ -1,0 +1,176 @@
+.portal {
+  min-height: 100vh;
+  background: #f7f5ef;
+}
+.portal .travel-work {
+  margin: 2rem auto 4rem;
+  width: min(94%, 1120px);
+  box-shadow: 0 12px 45px #173f3110;
+}
+.portal header {
+  margin-bottom: 1.6rem;
+}
+.portal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 1.2rem;
+  margin: 1rem 0;
+}
+.travel-work .portal-card {
+  border: 1px solid #d9e2d9;
+  border-radius: 16px;
+  overflow: hidden;
+  padding: 1rem;
+  background: #fbfcf9;
+}
+.portal-card img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.portal-card small {
+  color: #52675a;
+}
+.portal fieldset {
+  border: 0;
+  min-width: 0;
+}
+.portal .panel-tabs {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+.panel-tabs button[aria-pressed="true"] {
+  background: #b78b42;
+  color: #131c16;
+}
+.portal textarea {
+  width: 100%;
+  min-height: 76px;
+  border: 1px solid #91a49a;
+  border-radius: 8px;
+  padding: 0.6rem;
+}
+.portal dl {
+  display: grid;
+  grid-template-columns: minmax(110px, auto) 1fr;
+  gap: 8px;
+}
+.portal dt {
+  font-weight: 700;
+}
+.portal li {
+  margin: 0.4em 0;
+}
+.portal details,
+.portal .record {
+  padding: 1rem 0;
+  border-bottom: 1px solid #dfe5dc;
+}
+.portal summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.portal .admin-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  align-items: start;
+}
+.portal .actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.home-extras {
+  width: min(1120px, 90%);
+  margin: 4rem auto;
+}
+.home-extras h2 {
+  font:
+    clamp(2rem, 4vw, 3rem) Georgia,
+    serif;
+  color: #174b3a;
+}
+.home-extras details {
+  padding: 0.8rem 0;
+}
+.home-extras .travel-work {
+  margin: 1rem 0;
+  max-width: none;
+}
+.portal .record button {
+  margin: 0.4rem;
+}
+.portal .muted {
+  color: #52675a;
+}
+.portal .hero-photo {
+  max-height: 350px;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 16px;
+}
+.portal button:focus-visible,
+.portal a:focus-visible {
+  outline: 3px solid #cb913c;
+}
+.footer a {
+  color: inherit;
+}
+.navbar .nav-account a {
+  color: #24543e;
+  font-weight: 700;
+}
+.nav-links {
+  list-style: none;
+}
+@media (max-width: 1050px) and (min-width: 801px) {
+  .nav-menu,
+  .nav-links {
+    gap: 12px;
+  }
+  .navbar {
+    padding: 0 2%;
+  }
+}
+@media print {
+  .portal .navbar,
+  .portal .footer,
+  .portal .no-print {
+    display: none;
+  }
+  .portal .travel-work {
+    border: 0;
+    box-shadow: none;
+    width: 100%;
+    margin: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .portal .travel-work {
+    width: calc(100% - 1.2rem);
+    padding: 1.1rem;
+  }
+  .home-extras .travel-work {
+    margin: 1rem 0;
+    width: 100%;
+  }
+  .portal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.portal .record h3,
+.portal-card h2 {
+  overflow-wrap: anywhere;
+}
+.portal [role="status"]:not(:empty) {
+  padding: 0.65rem 1rem;
+  border-radius: 8px;
+  background: #e5efe6;
+  color: #184d38;
+}

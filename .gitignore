@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env
+.env.local
+server/data/
+
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.exe
+*.winmd
