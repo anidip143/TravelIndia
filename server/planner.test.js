@@ -26,7 +26,9 @@ async function call(route, method = "GET", body, bearer = token) {
   return { status: response.status, ...await response.json() };
 }
 const base = { title: "Jaipur", days: Array.from({ length: 3 }, () => ({ destinationId: 4, activities: [] })), budgetPaise: 500000, expenses: [] };
+let cleanup;
 before(async () => {
+  cleanup = await require("./test-database").isolatedDatabase();
   await start();
   async function register(email) {
     const account = await call("auth/register", "POST", { name: "Test Traveller", email, password: "example-test-password" });
@@ -36,7 +38,7 @@ before(async () => {
   token = await register("one@example.test");
   other = await register("two@example.test");
 });
-after(async () => { await stop(); require("./storage").close(); fs.rmSync(dir, { recursive: true, force: true }); });
+after(async () => { await stop(); await require("./storage").close(); await cleanup(); fs.rmSync(dir, { recursive: true, force: true }); });
 test("starting a second API reports the occupied port and leaves the running API healthy", async () => {
   const port = new URL(url).port;
   const second = spawnSync(process.execPath, [path.join(__dirname, "index.js")], {

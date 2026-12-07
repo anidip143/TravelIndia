@@ -9,23 +9,27 @@ function account(users) {
   if (!user || user.disabled) throw new Error("Use an existing active account email.");
   return user;
 }
-if (action === "promote") {
-  transaction(() => {
-    const users = read("users", []);
-    const user = account(users);
-    if (user.role === "admin") return;
-    user.role = "admin";
-    write("users", users);
-    for (const [collection, field] of [["sessions", "userId"], ["resets", "id"]]) {
-      const entries = Object.entries(read(collection, {}));
-      write(collection, Object.fromEntries(entries.filter(([, entry]) => entry[field] !== user.id)));
-    }
-  });
-  console.log("Administrator access granted. Sign in again.");
-} else if (action === "reset") {
-  const origin = clientOrigin(process.env.CLIENT_URL, process.env.NODE_ENV === "production");
-  const user = account(read("users", []));
-  console.log(origin + "/reset-password#" + issueReset(user.id));
-} else {
-  throw new Error("Use promote or reset followed by an existing account email.");
+async function run() {
+  if (action === "promote") {
+    await transaction(async () => {
+      const users = await read("users", []);
+      const user = account(users);
+      if (user.role === "admin") return;
+      user.role = "admin";
+      await write("users", users);
+      for (const [collection, field] of [["sessions", "userId"], ["resets", "id"]]) {
+        const entries = Object.entries(await read(collection, {}));
+        await write(collection, Object.fromEntries(entries.filter(([, entry]) => entry[field] !== user.id)));
+      }
+    });
+    console.log("Administrator access granted. Sign in again.");
+  } else if (action === "reset") {
+    const origin = clientOrigin(process.env.CLIENT_URL, process.env.NODE_ENV === "production");
+    const user = account(await read("users", []));
+    console.log(origin + "/reset-password#" + await issueReset(user.id));
+  } else {
+    throw new Error("Use promote or reset followed by an existing account email.");
+  }
+
 }
+run().catch(()=>{console.error("Operator failed. Check the account and database configuration.");process.exitCode=1}).finally(require("./storage").close);

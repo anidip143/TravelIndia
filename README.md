@@ -1,38 +1,49 @@
 # TravelIndia
 
-An India travel planner with 22 destination guides, ten sample packages, saved itineraries, INR expense tracking, demo bookings and role-protected administration. Express serves both the API and the compiled React/Vite site in production. SQLite keeps application data on disk.
+India travel planner built with React/Vite, Express, Gemini and PostgreSQL. The site includes destination guides, demo packages, private itineraries, budgets, booking inquiries and role-protected administration.
 
-**Live demo** · _Add your approved public URL here._
+**Live demo** · _Add the approved public URL after deployment._
 
-See the [production-readiness audit](docs/production-readiness.md) for the verified workflows, release checks and remaining deployment checks.
+## Configure Neon and migrate existing data
 
-## Start on Windows
-
-Install Node.js 24 LTS. Open the existing folder in VS Code with `code D:\TravelIndia`. Use two PowerShell terminals. If the site is already running, use the existing terminals or press Ctrl+C in them before restarting.
-
-If a second startup reports that port 5000 is in use, open the [API health check](http://localhost:5000/api/health). If it returns `"ok": true`, you can use the running API. If both services are running, open [the website](http://localhost:5173).
-
-**Terminal 1 — API**
+1. In your Singapore Neon project, choose the intended empty database/branch. Under **Connect**, choose the application role and enable **connection pooling**. Copy the PostgreSQL connection string including its TLS parameters. The role must be able to create and update the collections table. [Neon connection guide](https://neon.com/docs/connect/connect-from-any-app)
+2. Use Node 24 LTS. Install the server and open its private configuration in PowerShell.
 
 ```powershell
 cd D:\TravelIndia\server
 npm.cmd ci
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
-npm.cmd run seed
+notepad .env
+```
+
+3. Set `DATABASE_URL` to the Neon connection string in that file. Set `CLIENT_URL=http://localhost:5173` for local development. Preserve any existing Gemini and recovery settings. Keep connection strings out of frontend variables, Git and chat.
+4. Stop writes to the old SQLite application before the final copy (Ctrl+C in the old API terminal). Keep a private backup. Run the import **before first API startup or seeding** so edited catalog entries and existing IDs take precedence.
+
+```powershell
+cd D:\TravelIndia\server
+npm.cmd run migrate:sqlite -- "D:\TravelIndia\server\data\travelindia.sqlite"
+```
+
+The command opens SQLite read-only, checks integrity and imports every named collection under a consistent source snapshot. PostgreSQL stores documents in `collections(name text primary key, document jsonb not null)`. The import checks JSON values against the source before commit. Identical records can be retried. A conflicting record or unrelated target collection aborts the import. Choose a new empty branch if a target already has independent data. Keep SQLite as the rollback point. Once new writes reach PostgreSQL, switching back to the old file requires reconciling those writes.
+
+## Start locally
+
+**API terminal**
+
+```powershell
+cd D:\TravelIndia\server
 npm.cmd start
 ```
 
-**Terminal 2 — website**
+**Website terminal**
 
 ```powershell
 cd D:\TravelIndia\client
-npm.cmd ci
+npm.cmd ci --include=dev
 npm.cmd run dev -- --port 5173 --strictPort --open
 ```
 
-For a new install, the example environment runs the complete demo without API keys. `npm.cmd run seed` is safe to repeat.
-
-Open [TravelIndia](http://localhost:5173) or the [API health check](http://localhost:5000/api/health). By default Vite proxies requests to port 5000. Leave `VITE_API_URL` blank to use the proxy. If a previous `client/.env.local` points to a different server, update it and restart Vite.
+Open [TravelIndia](http://localhost:5173) and the [API health check](http://localhost:5000/api/health). Startup initializes the schema and seeds missing demo collections. To initialize explicitly, run `npm.cmd run seed` from the server directory. Validate an existing account, saved itinerary and booking after cutover. Browser cookies belong to their issuing site. Sign in again when moving from localhost to the public domain.
 
 ## Demo account and admin setup
 
@@ -64,73 +75,49 @@ In **Administration → destinations**, use **Delete destination** to remove an 
 - **Homepage** includes seasonal suggestions, featured escapes, packages, FAQs, sample reviews, newsletter signup and contact navigation. Public pages include stays, dining, travel journal, privacy, terms, credits and a missing-page screen.
 - **Security** uses scrypt password hashes, hashed session tokens, HTTP-only browser session cookies, backend authorization, expiry, rate limits, input validation, browser-origin checks and security headers. Recovery revokes existing sessions.
 
-## Project structure
+## Environment variables
 
-| Path | Purpose |
-| --- | --- |
-| `client/src/pages` | Existing pages, trip editor and new Portal screens |
-| `client/src/components` | Navbar, homepage, AI results, Leaflet map and footer |
-| `client/src/services` | Session handling, catalog, API client and TypeScript booking estimate |
-| `client/public/places`, `client/src/data/credits.json` | Wikimedia destination photographs and licenses |
-| `server/index.js`, `planner.js`, `portal.js` | REST routes, authorization, bookings and recovery |
-| `server/storage.js`, `seed.js`, `landmarks.json`, `itinerary.js` | SQLite persistence, demo catalog, attraction locations and offline generation |
-| `server/operator.js` | Trusted operator commands |
-| `server/*.test.js`, `client/scripts/browser-test.mjs` | API tests and Chromium workflow checks |
+| Variable | Where | Value |
+| --- | --- | --- |
+| DATABASE_URL | Server | Required pooled PostgreSQL URL. Use Neon's TLS-enabled connection string. |
+| CLIENT_URL | Server | Exact frontend origin. Production requires HTTPS. Used for CORS, origin checks and password reset links. |
+| PORT | Server | 5000 locally. Render supplies the production port. |
+| NODE_ENV, TRUST_PROXY_HOPS | Render | production and 1 for the single trusted ingress configuration. Recheck the forwarding chain if adding proxies. |
+| GEMINI_API_KEY, GEMINI_MODEL | Server | Optional Gemini key and model. The guide-based planner is available without a key. |
+| SMTP_URL, MAIL_FROM | Server | Optional authenticated SMTP endpoint and verified sender. Use a provider/port reachable from Render. |
+| VITE_API_URL | Client | Leave empty for the Vite and Vercel proxies. An explicit public API origin is supported for same-site deployments. |
+| VITE_SUPPORT_EMAIL, VITE_INSTAGRAM_URL, VITE_LINKEDIN_URL | Client | Optional public contact details. |
+| TEST_DATABASE_URL | Tests | Dedicated local PostgreSQL maintenance database named travelindia_test. Requires CREATEDB. |
 
-## Environment and data
+## Checks
 
-| Variable | Purpose |
-| --- | --- |
-| `PORT` | API port, default 5000 |
-| `CLIENT_URL` | Local default `http://localhost:5173`. Production requires the public HTTPS origin. A trailing slash is accepted. |
-| `DATA_DIR` | Writable absolute directory, default `server/data` |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional server-side AI credentials and model |
-| `SMTP_URL`, `MAIL_FROM` | Optional authenticated SMTP connection and verified recovery sender |
-| `NODE_ENV` | Set to `production` on the HTTPS deployment |
-| `TRUST_PROXY_HOPS` | Set to 1 only behind a single trusted reverse proxy |
-| `VITE_SUPPORT_EMAIL`, `VITE_INSTAGRAM_URL`, `VITE_LINKEDIN_URL` | Optional verified public contact channels displayed in the footer |
-| `VITE_API_URL` | Optional public API origin. Frontend variables must contain only public values. |
-
-SQLite stores document collections for users, sessions, trips, wishlists, catalog content, bookings, messages and newsletter subscriptions. On first use it imports legacy account and planner JSON from the selected data directory in a transaction. Original files remain available. Seeding is idempotent. Old booking inquiries without ownership remain admin-only. Run one service instance per database. Back up using SQLite's backup tools or stop the service before copying the entire directory including any journal files.
-
-## Test and build
+CI runs PostgreSQL 17 as a disposable service. Each server test suite and the browser suite creates its own random database, passes it to child processes, then drops that database. For a local test service with Docker, run:
 
 ```powershell
+docker run --name travelindia-pg-test --rm -d -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=local-fixture -e POSTGRES_DB=travelindia_test postgres:17
+$env:TEST_DATABASE_URL = 'postgresql://postgres:local-fixture@127.0.0.1:55432/travelindia_test'
 cd D:\TravelIndia\server
 npm.cmd test
 npm.cmd audit
-cd D:\TravelIndia\client
+cd ..\client
 npm.cmd run lint
 npm.cmd run typecheck
 npm.cmd run build
 npm.cmd run test:browser
 npm.cmd audit
+docker stop travelindia-pg-test
 ```
 
-The GitHub Actions workflow runs these checks on pushes and pull requests. The local audit tested the lockfiles independently of the working installation. Type checking covers TypeScript sources. JSX is checked through linting, the production build and browser tests. Browser tests start a temporary server with isolated data and optional integrations disabled. Install Chrome or set `CHROME_PATH` to a Chromium executable. Set `CAPTURE_SCREENSHOTS=1` to regenerate the screenshots during the browser test.
+Browser tests use Chrome on Windows. Set CHROME_PATH for another Chromium executable. Type checking covers configured TypeScript files. The browser suite exercises the compiled JSX application.
 
-## Deploy the full stack on Render
+## Deploy with Render and Vercel
 
-1. Push the reviewed repository to your GitHub account. Exclude local environment files, databases, accounts and installers.
-2. Create a Node web service, with the repository root as the working directory. Use Node 24 or newer. Set the build command to `npm ci --prefix server && npm ci --include=dev --prefix client && npm run build --prefix client` and the start command to `npm start --prefix server`.
-3. Attach a persistent disk at `/var/data`. Set `DATA_DIR=/var/data/travelindia`. Render requires a paid disk-capable service for this setup. Review the cost before provisioning. [Render persistent disk documentation](https://render.com/docs/disks)
-4. Set `NODE_ENV=production` and `CLIENT_URL` to your exact public HTTPS origin. Leave `VITE_API_URL` empty. Set optional AI and mail secrets only in the backend environment. Configure the health check as `/api/health`. It queries SQLite and returns 503 if the collection table is unavailable. Set `TRUST_PROXY_HOPS=1` only after confirming there is exactly one trusted proxy between clients and Express.
-5. Deploy when authorized. Express serves the frontend, SPA deep links, sitemap and APIs on one origin. The service seeds the database on first boot. Use a reviewed backup/restore procedure if transferring real accounts.
-6. Register your administrator, then use the trusted service shell to run `cd server && npm run operator -- promote your-admin@example.com`. Verify sign-in, restart persistence, recovery email, backups and the complete booking flow on the public host before adding the live link.
-
-## Database backup and restore
-
-From the server directory, set `DATA_DIR` to the same absolute directory as the running service. Back up to a new private path, outside the repository. The built-in SQLite backup operation supports a live database.
-
-```powershell
-cd D:\TravelIndia\server
-$env:DATA_DIR = 'D:\TravelIndia\server\data'
-$env:BACKUP_FILE = Join-Path $env:USERPROFILE ('travelindia-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.sqlite')
-node -e "const {DatabaseSync,backup}=require('node:sqlite'),path=require('node:path'),fs=require('node:fs'); const file=process.env.BACKUP_FILE; if(fs.existsSync(file))throw Error('Choose a new backup path'); const db=new DatabaseSync(path.join(process.env.DATA_DIR,'travelindia.sqlite'),{readOnly:true}); backup(db,file).finally(()=>db.close())"
-node -e "const {DatabaseSync}=require('node:sqlite'); const db=new DatabaseSync(process.env.BACKUP_FILE,{readOnly:true}); const result=db.prepare('PRAGMA integrity_check').get().integrity_check; db.close(); console.log(result); if(result!=='ok')process.exitCode=1"
-```
-
-Store backups privately off the deployment disk. To restore, place the checked backup in a **new, empty directory** as `travelindia.sqlite`. Stop the service, set `DATA_DIR` to this new directory, restart and verify the health check, sign-in and a saved itinerary. Keep the previous directory until you have confirmed the restoration.
+1. After reviewing the changes and approving publication, make the revised files available in the GitHub branch that both hosts will use. Migrate the data before enabling Render. Reserve or choose the stable Vercel production hostname.
+2. In Render, choose **New → Blueprint**, select the TravelIndia repository and root `render.yaml`. This configures a Singapore Free Node web service with the repository root as its working directory. Build command: `npm ci --prefix server --omit=dev`. Start command: `npm start --prefix server`. Health path: `/api/health`. The backend seed reads catalog data from the repository's client directory. Set DATABASE_URL and CLIENT_URL at the prompts and add optional Gemini and SMTP variables in Environment. PostgreSQL provides persistence without a Render disk.
+3. Copy the actual Render HTTPS hostname. Edit both external destinations in `client/vercel.json` to that hostname before deploying the frontend. The example hostname must be replaced with your own. Public API traffic and the sitemap pass through these rewrites. [Vercel rewrites](https://vercel.com/docs/rewrites)
+4. Import the same repository into Vercel. Select **Vite**, root directory **client**, install command `npm ci --include=dev`, build command `npm run build`, output directory **dist**. Use the Hobby plan if eligible. Leave VITE_API_URL unset. Deploy after approval.
+5. Set Render CLIENT_URL to the exact stable Vercel production origin and restart if it changed. Visit `/api/health` on both hosts. Sign in on Vercel, refresh a private dashboard, create and reopen a trip, test a deep link, and confirm logout. The browser sends requests to its own origin and receives the API's Secure, HttpOnly cookie there. Preview domains need their own backend/origin configuration.
+6. Test Gemini with your actual key and verify recovery email delivery before advertising these integrations. Render Free services can sleep, and free web services block outbound SMTP on ports 25, 465 and 587. Configure a supported alternative port with your mail provider or use the private operator recovery workflow. Review current platform quotas and eligibility before launch. [Render Free limits](https://render.com/docs/free)
 
 ## Screenshots
 

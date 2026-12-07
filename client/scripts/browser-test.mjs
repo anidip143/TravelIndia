@@ -16,6 +16,8 @@ const port = socket.address().port;
 await new Promise((r) => socket.close(r));
 const base = "http://127.0.0.1:" + port,
   serverDir = path.join(root, "server");
+const {isolatedDatabase} = await import("../../server/test-database.js");
+const cleanupDatabase = await isolatedDatabase();
 const env = {
   ...process.env,
   PORT: String(port),
@@ -436,5 +438,6 @@ try {
 } finally {
   await browser?.close();
   await stopServer();
+  await cleanupDatabase();
   fs.rmSync(dir, { recursive: true, force: true });
 }

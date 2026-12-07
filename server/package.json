@@ -4,11 +4,12 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "seed":"node -r dotenv/config seed.js",
-    "operator":"node operator.js",
-    "test": "node --test",
+    "seed": "node -r dotenv/config seed.js",
+    "operator": "node operator.js",
+    "test": "node --test planner.test.js portal.test.js storage.test.js",
     "start": "node index.js",
-    "dev": "node --watch index.js"
+    "dev": "node --watch index.js",
+    "migrate:sqlite": "node migrate-sqlite.js"
   },
   "keywords": [],
   "author": "",
@@ -21,6 +22,7 @@
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
-    "nodemailer": "^10.6.3"
+    "nodemailer": "^10.6.3",
+    "pg": "^8.23.1"
   }
 }

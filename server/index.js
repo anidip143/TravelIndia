@@ -2,7 +2,7 @@ require("dotenv").config({ quiet: true });
 const express = require("express");
 const cors = require("cors");
 const crypto = require("crypto");
-const { read, write, transaction, healthy } = require("./storage");
+const { mutation, read, write, healthy } = require("./storage");
 const { clientOrigin, calendarDate, validEmail } = require("./config");
 const { planner, shortText } = require("./planner");
 
@@ -10,7 +10,7 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 const origin = clientOrigin(process.env.CLIENT_URL, process.env.NODE_ENV === "production");
-require("./seed").seed();
+
 const { portal, visible } = require("./portal");
 const { offline, providerItinerary } = require("./itinerary");
 const { rateLimit } = require("express-rate-limit");
@@ -25,8 +25,8 @@ app.use("/api", (req,res,next)=>{
   if(req.headers.origin && !["GET","HEAD","OPTIONS"].includes(req.method) && req.headers.origin!==origin && !(process.env.NODE_ENV!=="production" && req.headers.origin===req.protocol+"://"+req.get("host")))return res.status(403).json({message:"Unrecognized request origin."});
   res.set("Cache-Control","no-store");next();
 });
-app.get("/api/health", (_req, res) => {
-  if (!healthy()) return res.status(503).json({ ok: false, message: "Database unavailable." });
+app.get("/api/health", async (_req, res) => {
+  if (!await healthy()) return res.status(503).json({ ok: false, message: "Database unavailable." });
   res.json({ ok: true, timestamp: new Date().toISOString() });
 });
 app.use("/api",rateLimit({windowMs:60000,limit:600,standardHeaders:"draft-7",legacyHeaders:false,message:{message:"Too many requests. Retry in a minute."}}));
@@ -34,8 +34,8 @@ app.use(["/api/auth/login","/api/auth/register","/api/auth/reset","/api/auth/for
 app.use(["/api/contact", "/api/newsletter", "/api/bookings"], rateLimit({windowMs:600000,limit:35,message:{message:"Too many submissions. Please try again later."}}));
 app.use(express.json({ limit: "1mb" }));
 
-const readUsers = () => read("users", []);
-const writeUsers = users => write("users", users);
+const readUsers = async () => await read("users", []);
+const writeUsers = async users => await write("users", users);
 const tokenKey = token => crypto.createHash("sha256").update(token).digest("hex");
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
@@ -55,20 +55,20 @@ function publicUser(user) {
 }
 
 function sessionToken(req){return req.headers.authorization?.match(/^Bearer ([a-f0-9]{64})$/i)?.[1] || (req.headers.cookie||"").match(/(?:^|;\s*)ti_session=([a-f0-9]{64})(?:;|$)/)?.[1] || "";}
-function createSession(user,res) {
+async function createSession(user,res) {
   const token = crypto.randomBytes(32).toString("hex");
-  const sessions = Object.fromEntries(Object.entries(read("sessions", {})).filter(([, s]) => s.expiresAt > Date.now()));
+  const sessions = Object.fromEntries(Object.entries(await read("sessions", {})).filter(([, s]) => s.expiresAt > Date.now()));
   sessions[tokenKey(token)] = { userId: user.id, expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 7 };
-  write("sessions", sessions);
+  await write("sessions", sessions);
   res.cookie("ti_session",token,{httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",maxAge:7*86400000,path:"/"});
   return res.req.headers["x-session-mode"]==="cookie"?undefined:token;
 }
 
-function currentUser(req) {
+async function currentUser(req) {
   const token = sessionToken(req);
-  const session = token && read("sessions", {})[tokenKey(token)];
+  const session = token && (await read("sessions", {}))[tokenKey(token)];
   if (!session || session.expiresAt < Date.now()) return null;
-  return readUsers().find((user) => !user.disabled && user.id === session.userId) || null;
+  return (await readUsers()).find((user) => !user.disabled && user.id === session.userId) || null;
 }
 
 app.use("/api",portal({currentUser,hashPassword}));
@@ -78,7 +78,7 @@ const formatDestination = (destination) => ({ ...destination, priceFormatted: `â
 
 
 
-app.post("/api/auth/register", (req, res) => transaction(() => {
+app.post("/api/auth/register", mutation(async (req, res) => {
   const name = textField(req.body?.name).trim();
   const email = textField(req.body?.email).trim().toLowerCase();
   const password = textField(req.body?.password);
@@ -86,58 +86,58 @@ app.post("/api/auth/register", (req, res) => transaction(() => {
   if (!validEmail(email)) return res.status(422).json({ message: "Please enter a valid email address." });
   if (password.length < 8 || password.length>256) return res.status(422).json({ message: "Use at least 8 characters for your password." });
 
-  const users = readUsers();
+  const users = await readUsers();
   if (users.some((user) => user.email === email)) return res.status(409).json({ message: "An account already exists for this email. Please sign in instead." });
 
   const user = { id: crypto.randomUUID(), name, email, passwordHash: hashPassword(password), createdAt: new Date().toISOString() };
   users.push(user);
-  writeUsers(users);
-  return res.status(201).json({ user: publicUser(user), token: createSession(user,res), message: "Your account is ready." });
+  await writeUsers(users);
+  return res.status(201).json({ user: publicUser(user), token: await createSession(user,res), message: "Your account is ready." });
 }));
 
-app.post("/api/auth/login", (req, res) => transaction(() => {
+app.post("/api/auth/login", mutation(async (req, res) => {
   const email = textField(req.body?.email).trim().toLowerCase();
   const password = textField(req.body?.password);
-  const user = readUsers().find((item) => item.email === email);
+  const user = (await readUsers()).find((item) => item.email === email);
   if (!user || user.disabled || !passwordMatches(password, user.passwordHash)) return res.status(401).json({ message: "Email or password is incorrect." });
-  return res.json({ user: publicUser(user), token: createSession(user,res), message: `Welcome back, ${user.name.split(" ")[0]}.` });
+  return res.json({ user: publicUser(user), token: await createSession(user,res), message: `Welcome back, ${user.name.split(" ")[0]}.` });
 }));
 
-app.get("/api/auth/me", (req, res) => {
-  const user = currentUser(req);
+app.get("/api/auth/me", async (req, res) => {
+  const user = await currentUser(req);
   if (!user) return res.status(401).json({ message: "Your session has ended. Please sign in again." });
   return res.json({ user: publicUser(user) });
 });
 
-app.post("/api/auth/logout", (req, res) => transaction(() => {
+app.post("/api/auth/logout", mutation(async (req, res) => {
   const token = sessionToken(req);
-  const sessions = read("sessions", {});
+  const sessions = await read("sessions", {});
   delete sessions[tokenKey(token)];
-  write("sessions", sessions);
+  await write("sessions", sessions);
   res.clearCookie("ti_session",{path:"/"});return res.status(204).end();
 }));
 
-app.get("/api/destinations", (req, res) => {
+app.get("/api/destinations", async (req, res) => {
   const query = String(req.query.q || "").trim().toLowerCase();
   const category = String(req.query.category || "").trim().toLowerCase();
-  const results = visible("destinations").filter((destination) => {
+  const results = (await visible("destinations")).filter((destination) => {
     const searchable = `${destination.name} ${destination.location} ${destination.category}`.toLowerCase();
     return (!query || searchable.includes(query)) && (!category || destination.category.toLowerCase() === category);
   }).map(formatDestination);
   res.json({ count: results.length, destinations: results });
 });
 
-app.get("/api/destinations/:id", (req, res) => {
-  const destination = visible("destinations").find((item) => item.id === Number(req.params.id));
+app.get("/api/destinations/:id", async (req, res) => {
+  const destination = (await visible("destinations")).find((item) => item.id === Number(req.params.id));
   if (!destination) return res.status(404).json({ message: "Destination not found." });
   return res.json({ destination: formatDestination(destination) });
 });
 
-app.post("/api/recommendations", (req, res) => {
+app.post("/api/recommendations", async (req, res) => {
   const { interests = [], budget } = req.body || {};
   if (!Array.isArray(interests) || interests.length > 20 || interests.some(i => !shortText(i, 80)) || (budget != null && (!validNumber(budget) || Number(budget) < 0))) return res.status(422).json({ message: "Choose valid interests and a nonnegative budget." });
   const requested = interests.join(" ").toLowerCase();
-  const recommendations = visible("destinations")
+  const recommendations = (await visible("destinations"))
     .filter((destination) => budget == null || destination.price <= Number(budget))
     .sort((a, b) => Number(requested.includes(a.category.toLowerCase())) - Number(requested.includes(b.category.toLowerCase())))
     .reverse()
@@ -146,9 +146,9 @@ app.post("/api/recommendations", (req, res) => {
   res.json({ recommendations, message: recommendations.length ? "Explore these destinations within your preferences." : "No destinations match this budget." });
 });
 
-app.post("/api/bookings", (req, res) => {
+app.post("/api/bookings", mutation(async (req, res) => {
   const { destinationId, travellers = 2, month, stayStyle = "Boutique comfort" } = req.body || {};
-  const destination = visible("destinations").find((item) => item.id === Number(destinationId));
+  const destination = (await visible("destinations")).find((item) => item.id === Number(destinationId));
   const travellerCount = Number(travellers);
   if (!destination) return res.status(422).json({ message: "Choose a valid destination." });
   if (!validNumber(travellers) || !Number.isInteger(travellerCount) || travellerCount < 1 || travellerCount > 12) return res.status(422).json({ message: "Travellers must be between 1 and 12." });
@@ -165,9 +165,9 @@ app.post("/api/bookings", (req, res) => {
     status: "demo inquiry",
     createdAt: new Date().toISOString(),
   };
-  write("bookings", [...read("bookings", []), booking]);
+  await write("bookings", [...await read("bookings", []), booking]);
   return res.status(201).json({ booking, message: "Demo inquiry recorded. No supplier reservation or payment." });
-});
+}));
 
 app.locals.generateContent = async (options) => {
   const { GoogleGenAI } = require("@google/genai");
@@ -184,41 +184,41 @@ app.post("/api/trip", async (req, res) => {
   if (req.body.travelDate != null && req.body.travelDate !== "" && !calendarDate(req.body.travelDate)) return res.status(422).json({ message: "Enter a valid departure date." });
   if(["origin","transport","accommodation"].some(k=>req.body[k]!=null && !shortText(req.body[k],120)) || (req.body.travellers!=null && (!validNumber(req.body.travellers) || !Number.isInteger(Number(req.body.travellers)) || Number(req.body.travellers)<1 || Number(req.body.travellers)>12)))return res.status(422).json({message:"Check origin, preferences and traveler count."});
   if (!process.env.GEMINI_API_KEY) {
-    return res.json({ success: true, fallback: true, trip: offline({ ...req.body, days: Number(days) }) });
+    return res.json({ success: true, fallback: true, trip: await offline({ ...req.body, days: Number(days) }) });
   }
 
   try {
     const response = await req.app.locals.generateContent({ model: process.env.GEMINI_MODEL || "gemini-flash-latest", config:{responseMimeType:"application/json"}, contents: `Create a ${days}-day India itinerary for ${destination}. Budget: â‚¹${budget || "flexible"}. Travel type: ${travelType || "leisure"}. Interests: ${interests.join(", ")}. Preferences: ${JSON.stringify({origin:req.body.origin,date:req.body.travelDate,group:req.body.travellers,transport:req.body.transport,stay:req.body.accommodation})}. Return JSON with days [{day,activities:[morning,afternoon,evening,daily INR estimate]}], hotel {name,address}, restaurants [{name,address}], estimatedCostINR (integer group total), tips (array of strings including transport, packing list and INR breakdown). Keep activities under 160 characters. All prices are estimates.` });
     const text = (typeof response.text === "function" ? response.text() : response.text).replace(/```json|```/g, "").trim();
     const trip = JSON.parse(text);
-    res.json({ success: true, trip: providerItinerary(trip, { ...req.body, days: Number(days) }) });
+    res.json({ success: true, trip: await providerItinerary(trip, { ...req.body, days: Number(days) }) });
   } catch {
     console.warn("Trip generation unavailable. Using the starter itinerary.");
-    res.json({ success: true, fallback: true, trip: offline({ ...req.body, days: Number(days) }) });
+    res.json({ success: true, fallback: true, trip: await offline({ ...req.body, days: Number(days) }) });
   }
 });
 
-app.post("/api/contact", (req, res) => {
+app.post("/api/contact", mutation(async (req, res) => {
   const { name, email, topic, message } = req.body || {};
   if (!shortText(name, 80) || !validEmail(email) || !shortText(topic, 80) || !shortText(message, 3000)) return res.status(422).json({ message: "Enter a name, valid email, topic and message of up to 3000 characters." });
-  write("messages", [...read("messages", []), { id: crypto.randomUUID(), name, email, topic, message, createdAt: new Date().toISOString() }]);
+  await write("messages", [...await read("messages", []), { id: crypto.randomUUID(), name, email, topic, message, createdAt: new Date().toISOString() }]);
   res.status(201).json({ message: "Message recorded." });
-});
+}));
 app.use("/api",(_req,res)=>res.status(404).json({message:"API route not found."}));
 const dist=path.join(__dirname,"../client/dist");
 const publicPages = ["/", "/explore", "/packages", "/blog", "/about", "/contact", "/privacy", "/terms", "/hotels", "/restaurants", "/trip-planner", "/credits"];
 const appPages = new Set([...publicPages, "/dashboard", "/wishlist", "/admin", "/booking", "/auth", "/register", "/login", "/forgot-password", "/reset-password"]);
-app.get("/sitemap.xml",(_req,res)=>{
+app.get("/sitemap.xml",async (_req,res)=>{
   const base=new URL(origin).origin;
-  const urls=[...publicPages,...visible("destinations").map(d=>"/destination/"+d.id),...visible("packages").map(p=>"/packages/"+p.id),...visible("blogs").map(b=>"/blog/"+b.id)];
+  const urls=[...publicPages,...(await visible("destinations")).map(d=>"/destination/"+d.id),...(await visible("packages")).map(p=>"/packages/"+p.id),...(await visible("blogs")).map(b=>"/blog/"+b.id)];
   res.type("application/xml").send('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(u=>"<url><loc>"+base+u+"</loc></url>").join("")+"</urlset>");
 });
 app.use(express.static(dist,{index:false}));
-app.get(/^(?!.*\.[\w]+$).*/,(req,res,next)=>{
+app.get(/^(?!.*\.[\w]+$).*/,async (req,res,next)=>{
   const route = req.path.replace(/\/$/, "") || "/";
   const match = /^\/(destination|packages|blog)\/(\d+)$/.exec(route);
   const collection = { destination: "destinations", packages: "packages", blog: "blogs" };
-  const found = appPages.has(route) || /^\/(booking|trip-planner)\/[^/]+$/.test(route) || (match && visible(collection[match[1]]).some(row => row.id === Number(match[2])));
+  const found = appPages.has(route) || /^\/(booking|trip-planner)\/[^/]+$/.test(route) || (match && (await visible(collection[match[1]])).some(row => row.id === Number(match[2])));
   res.status(found ? 200 : 404).sendFile(path.join(dist,"index.html"), err => { if (err) next(err.code === "ENOENT" ? undefined : err); });
 });
 app.use((_req, res) => res.status(404).json({ message: "Route not found." }));
@@ -228,7 +228,9 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ message: "Something went wrong. Please try again." });
 });
 
-if (require.main === module) {
+async function start() {
+  await require("./storage").initialize();
+  await require("./seed").seed();
   const host = process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1";
   const server = app.listen(Number(PORT), host, (error) => {
     if (error) {
@@ -238,9 +240,11 @@ if (require.main === module) {
         console.error(`TravelIndia API could not listen on ${host}:${PORT} (${error.code || error.message}).`);
       }
       process.exitCode = 1;
+      void require("./storage").close();
       return;
     }
     console.log("TravelIndia API listening on port " + server.address().port);
   });
 }
+if (require.main === module) start().catch(()=>{console.error("Database startup failed. Verify DATABASE_URL and connectivity.");process.exitCode=1;require("./storage").close();});
 module.exports = app;

@@ -230,8 +230,8 @@ const blogs = [
     destinationId: 3,
   },
 ];
-function seed() {
-  transaction(() => {
+async function seed() {
+  await transaction(async () => {
     for (const [name, rows] of Object.entries({
       destinations: guides,
       packages,
@@ -255,11 +255,10 @@ function seed() {
         },
       ],
     }))
-      if (read(name, null) === null) write(name, rows);
+      if (await read(name, null) === null) await write(name, rows);
   });
 }
 module.exports = { seed };
 if (require.main === module) {
-  seed();
-  console.log("TravelIndia catalog ready.");
+  require("./storage").initialize().then(seed).then(()=>console.log("TravelIndia catalog ready.")).catch(()=>{console.error("Database initialization failed.");process.exitCode=1}).finally(require("./storage").close);
 }

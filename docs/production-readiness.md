@@ -1,5 +1,7 @@
 # TravelIndia release audit
 
+This report covers the earlier SQLite release. The current PostgreSQL setup, migration, deployment configuration and test commands are in the [README](../README.md).
+
 The audit used isolated databases for all account creation, admin changes, bookings, restarts and recovery tests. A separate read-only SQLite quick check returned `ok` for the existing workspace database. The revised API and Vite frontend also responded on local ports 5000 and 5173.
 
 ## Coverage

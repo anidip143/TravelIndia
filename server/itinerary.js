@@ -1,5 +1,5 @@
 const { visible } = require("./portal");
-function offline(input) {
+async function offline(input) {
   const {
     destination,
     days,
@@ -11,7 +11,7 @@ function offline(input) {
     travellers = 1,
     travelDate = "",
   } = input;
-  const d = visible("destinations").find(
+  const d = (await visible("destinations")).find(
     (x) => x.name.toLowerCase() === destination.toLowerCase(),
   );
   const activities = d?.thingsToDo || [
@@ -87,8 +87,8 @@ function offline(input) {
     ],
   };
 }
-function providerItinerary(raw, input) {
-  const starter = offline(input);
+async function providerItinerary(raw, input) {
+  const starter = await offline(input);
   const text = (value, max) => typeof value === "string" && !!value.trim() && value.length <= max;
   const venue = item => text(item?.name, 160) && text(item.address, 300);
   if (!Array.isArray(raw?.days) || raw.days.length !== input.days ||

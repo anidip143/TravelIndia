@@ -1,9 +1,9 @@
 const express = require("express");
 const crypto = require("node:crypto");
-const { read, write, transaction, plannerUsesDestination } = require("./storage");
+const { mutation, read, write, transaction, plannerUsesDestination } = require("./storage");
 const { shortText, budget } = require("./planner");
-const rows = (name) => read(name, []);
-const visible = (name) => rows(name).filter((row) => !row.archived);
+const rows = async (name) => await read(name, []);
+const visible = async (name) => (await rows(name)).filter((row) => !row.archived);
 const fail = (res, status, message) => res.status(status).json({ message });
 const { validEmail: emailOK } = require("./config");
 const { calendarDate: validDate, clientOrigin } = require("./config");
@@ -28,21 +28,30 @@ const lists = [
 ];
 function portal({ currentUser, hashPassword }) {
   const api = express.Router();
-  function signed(req, res, next) {
-    req.user = currentUser(req);
+  async function signed(req, res, next) {
+    req.user = await currentUser(req);
     return req.user ? next() : fail(res, 401, "Sign in to continue.");
   }
-  api.get("/content", (_req, res) => {
+  function accountMutation(handler, adminOnly = false) {
+    return mutation(async (req, res) => {
+      req.user = await currentUser(req);
+      if (!req.user) return fail(res, 401, "Sign in to continue.");
+      if (adminOnly && req.user.role !== "admin") return fail(res, 403, "Administrator access required.");
+      return handler(req, res);
+    });
+  }
+  const adminMutation = handler => accountMutation(handler, true);
+  api.get("/content", async (_req, res) => {
     const counts = new Map();
-    for (const b of rows("bookings"))
+    for (const b of await rows("bookings"))
       if (b.packageId && b.status === "demo confirmed")
         counts.set(b.packageId, (counts.get(b.packageId) || 0) + 1);
     res.json({
-      packages: visible("packages").sort(
+      packages: (await visible("packages")).sort(
         (a, b) => (counts.get(b.id) || 0) - (counts.get(a.id) || 0),
       ),
-      blogs: visible("blogs"),
-      reviews: visible("reviews")
+      blogs: await visible("blogs"),
+      reviews: (await visible("reviews"))
         .filter((r) => r.published)
         .map(({ id, name, city, text, sample }) => ({
           id,
@@ -53,17 +62,17 @@ function portal({ currentUser, hashPassword }) {
         })),
     });
   });
-  api.post("/newsletter", (req, res) => {
+  api.post("/newsletter", mutation(async (req, res) => {
     const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
     if (!emailOK(email)) return fail(res, 422, "Enter a valid email address.");
-    const entries = rows("subscribers");
+    const entries = await rows("subscribers");
     if (!entries.some((r) => r.email === email))
-      write("subscribers", [
+      await write("subscribers", [
         ...entries,
         { id: crypto.randomUUID(), email, createdAt: new Date().toISOString() },
       ]);
     res.json({ message: "Your subscription request has been recorded." });
-  });
+  }));
   api.post("/auth/forgot", async (req, res) => {
     const email = (typeof req.body?.email === "string" ? req.body.email : "")
       .trim()
@@ -75,9 +84,9 @@ function portal({ currentUser, hashPassword }) {
         503,
         "Email recovery is offline. Ask the site operator for a one-time reset link.",
       );
-    const user = rows("users").find((u) => u.email === email && !u.disabled);
+    const user = (await rows("users")).find((u) => u.email === email && !u.disabled);
     if (user) {
-      const token = issueReset(user.id);
+      const token = await issueReset(user.id);
       const url = new URL(
         "/reset-password",
         clientOrigin(process.env.CLIENT_URL, process.env.NODE_ENV === "production"),
@@ -101,7 +110,7 @@ function portal({ currentUser, hashPassword }) {
         "If your account is eligible, check your inbox for a reset link.",
     });
   });
-  api.post("/auth/reset", (req, res) => {
+  api.post("/auth/reset", mutation(async (req, res) => {
     const { token, password } = req.body || {};
     if (
       !shortText(token, 128) ||
@@ -114,34 +123,34 @@ function portal({ currentUser, hashPassword }) {
         422,
         "Enter a valid link and an 8–256 character password.",
       );
-    return transaction(() => {
-      const resets = read("resets", {}), key = hash(token), entry = resets[key];
+    return await transaction(async () => {
+      const resets = await read("resets", {}), key = hash(token), entry = resets[key];
       if (!entry || entry.until <= Date.now()) return fail(res, 422, "This link is invalid or expired.");
-      write(
+      await write(
         "users",
-        rows("users").map((u) =>
+        (await rows("users")).map((u) =>
           u.id === entry.id
             ? { ...u, passwordHash: hashPassword(password) }
             : u,
         ),
       );
-      write(
+      await write(
         "sessions",
         Object.fromEntries(
-          Object.entries(read("sessions", {})).filter(
+          Object.entries(await read("sessions", {})).filter(
             ([, s]) => s.userId !== entry.id,
           ),
         ),
       );
       delete resets[key];
-      write("resets", resets);
+      await write("resets", resets);
       return res.json({ message: "Password updated. Sign in with your new password." });
     });
-  });
-  api.post("/reviews", signed, (req, res) => {
+  }));
+  api.post("/reviews", accountMutation(async (req, res) => {
     if (!shortText(req.body?.text, 800))
       return fail(res, 422, "Enter a review of up to 800 characters.");
-    const entries = rows("reviews");
+    const entries = await rows("reviews");
     if (
       entries.some(
         (r) => r.authorId === req.user.id && !r.archived && !r.published,
@@ -157,11 +166,11 @@ function portal({ currentUser, hashPassword }) {
       sample: false,
       published: false,
     });
-    write("reviews", entries);
+    await write("reviews", entries);
     res.status(201).json({ message: "Review submitted for moderation." });
-  });
-  api.get("/account", signed, (req, res) => {
-    const plans = read("planner-" + req.user.id, { trips: [], favorites: [] });
+  }));
+  api.get("/account", signed, async (req, res) => {
+    const plans = await read("planner-" + req.user.id, { trips: [], favorites: [] });
     res.json({
       user: cleanUser(req.user),
       favorites: plans.favorites,
@@ -171,23 +180,23 @@ function portal({ currentUser, hashPassword }) {
         spent: budget(t.expenses).total,
         budget: t.budgetPaise,
       })),
-      bookings: rows("bookings")
+      bookings: (await rows("bookings"))
         .filter((b) => b.userId === req.user.id)
         .reverse(),
     });
   });
-  api.patch("/account", signed, (req, res) => transaction(() => {
+  api.patch("/account", accountMutation(async (req, res) => {
     if (!shortText(req.body?.name, 80) || req.body.name.trim().length < 2)
       return fail(res, 422, "Enter a name between 2 and 80 characters.");
-    const user = rows("users").find(u => u.id === req.user.id);
+    const user = (await rows("users")).find(u => u.id === req.user.id);
     user.name = req.body.name.trim();
-    write(
+    await write(
       "users",
-      rows("users").map((u) => (u.id === user.id ? user : u)),
+      (await rows("users")).map((u) => (u.id === user.id ? user : u)),
     );
     res.json({ user: cleanUser(user) });
   }));
-  api.post("/reservations", signed, (req, res) => {
+  api.post("/reservations", accountMutation(async (req, res) => {
     const {
       packageId,
       destinationId,
@@ -200,7 +209,7 @@ function portal({ currentUser, hashPassword }) {
     } = req.body || {};
     if (!shortText(requestId, 80))
       return fail(res, 422, "Refresh the booking form and retry.");
-    const entries = rows("bookings"),
+    const entries = await rows("bookings"),
       previous = entries.find(
         (b) => b.userId === req.user.id && b.requestId === requestId,
       );
@@ -210,8 +219,8 @@ function portal({ currentUser, hashPassword }) {
       return same ? res.json({ booking: previous }) : fail(res, 409, "This booking reference was already used for different details. Start a new booking.");
     }
     const pkg =
-      packageId && visible("packages").find((p) => p.id === packageId);
-    const place = visible("destinations").find(
+      packageId && (await visible("packages")).find((p) => p.id === packageId);
+    const place = (await visible("destinations")).find(
       (d) => d.id === (pkg ? pkg.destinationId : destinationId),
     );
     if (!place || (packageId != null && !pkg) || (pkg && destinationId != null && destinationId !== pkg.destinationId))
@@ -260,11 +269,11 @@ function portal({ currentUser, hashPassword }) {
       status: "demo confirmed",
       createdAt: new Date().toISOString(),
     };
-    write("bookings", [...entries, booking]);
+    await write("bookings", [...entries, booking]);
     res.status(201).json({ booking });
-  });
-  api.patch("/reservations/:ref", signed, (req, res) => {
-    const entries = rows("bookings"),
+  }));
+  api.patch("/reservations/:ref", accountMutation(async (req, res) => {
+    const entries = await rows("bookings"),
       b = entries.find(
         (b) => b.reference === req.params.ref && b.userId === req.user.id,
       );
@@ -272,17 +281,17 @@ function portal({ currentUser, hashPassword }) {
     if (b.status !== "demo confirmed" || b.start <= today())
       return fail(res, 409, "Only future demo bookings can be cancelled.");
     b.status = "cancelled";
-    write("bookings", entries);
+    await write("bookings", entries);
     res.json({ booking: b });
-  });
+  }));
   api.use("/admin", signed, (req, res, next) =>
     req.user.role === "admin"
       ? next()
       : fail(res, 403, "Administrator access required."),
   );
-  api.get("/admin", (_req, res) => {
+  api.get("/admin", async (_req, res) => {
     const data = Object.fromEntries(
-      lists.map((k) => [k, k === "users" ? rows(k).map(cleanUser) : rows(k)]),
+      await Promise.all(lists.map(async (k) => [k, k === "users" ? (await rows(k)).map(cleanUser) : await rows(k)])),
     );
     res.json({
       data,
@@ -291,54 +300,56 @@ function portal({ currentUser, hashPassword }) {
       ),
     });
   });
-  api.post("/admin/:section", (req, res) => {
+  api.post("/admin/:section", adminMutation(async (req, res) => {
     const section = req.params.section;
     if (!["destinations", "packages", "reviews"].includes(section))
       return fail(res, 404, "Unknown collection.");
-    const entries = rows(section);
-    const lastRemoved = section === "destinations" ? read("last-deleted-destination", 0) : 0;
+    const entries = await rows(section);
+    const lastRemoved = section === "destinations" ? await read("last-deleted-destination", 0) : 0;
     const id = entries.reduce((max, row) => Math.max(max, row.id), lastRemoved) + 1;
-    const item = contentItem(section, req.body, id);
+    const item = await contentItem(section, req.body, id);
     if (!item)
       return fail(
         res,
         422,
         "Check all fields, prices, duration, coordinates and destination selection.",
       );
-    write(section, [...entries, item]);
+    await write(section, [...entries, item]);
     res.status(201).json({ id });
-  });
-  api.delete("/admin/destinations/:id", (req, res) => {
+  }));
+  api.delete("/admin/destinations/:id", adminMutation(async (req, res) => {
     const id = Number(req.params.id);
-    const result = transaction(() => {
-      const destinations = rows("destinations");
+    const result = await transaction(async () => {
+      const destinations = await rows("destinations");
       if (!destinations.some(d => d.id === id)) return [404, "Destination not found."];
-      const referenced = ["packages", "bookings", "blogs"].some(collection =>
-        rows(collection).some(record => record.destinationId === id)
-      ) || plannerUsesDestination(id);
+      let referenced = await plannerUsesDestination(id);
+      for (const collection of ["packages", "bookings", "blogs"]) {
+        if (referenced) break;
+        referenced = (await rows(collection)).some(record => record.destinationId === id);
+      }
       if (referenced) return [409, "This destination is linked to saved travel data or published content. Use Archive to remove it from discovery."];
-      write("last-deleted-destination", Math.max(read("last-deleted-destination", 0), id));
-      write("destinations", destinations.filter(d => d.id !== id));
+      await write("last-deleted-destination", Math.max(await read("last-deleted-destination", 0), id));
+      await write("destinations", destinations.filter(d => d.id !== id));
       return [200, "Destination deleted."];
     });
     res.status(result[0]).json({ message: result[1] });
-  });
-  api.patch("/admin/:section/:id", (req, res) => transaction(() => {
+  }));
+  api.patch("/admin/:section/:id", adminMutation(async (req, res) => {
     if (!req.body || Array.isArray(req.body) || typeof req.body !== "object" || !Object.keys(req.body).length) return fail(res, 422, "Provide the fields to update.");
     const { section, id } = req.params;
     if (!lists.includes(section)) return fail(res, 404, "Unknown collection.");
-    const entries = rows(section),
+    const entries = await rows(section),
       item = entries.find(
         (r) => String(r.id ?? r.reference ?? r.createdAt) === id,
       );
     if (!item) return fail(res, 404, "Record not found.");
     if (["destinations", "packages", "reviews"].includes(section)) {
-      const update = contentItem(section, { ...item, ...req.body }, item.id);
+      const update = await contentItem(section, { ...item, ...req.body }, item.id);
       if (!update) return fail(res, 422, "Invalid content fields.");
       if (
         section === "destinations" &&
         update.archived &&
-        visible("packages").some((p) => p.destinationId === item.id)
+        (await visible("packages")).some((p) => p.destinationId === item.id)
       )
         return fail(res, 409, "Archive linked packages first.");
       Object.assign(item, update);
@@ -347,10 +358,10 @@ function portal({ currentUser, hashPassword }) {
         return fail(res, 422, "Only traveler accounts can be suspended.");
       item.disabled = req.body.disabled;
       if (item.disabled)
-        write(
+        await write(
           "sessions",
           Object.fromEntries(
-            Object.entries(read("sessions", {})).filter(
+            Object.entries(await read("sessions", {})).filter(
               ([, s]) => s.userId !== item.id,
             ),
           ),
@@ -364,18 +375,18 @@ function portal({ currentUser, hashPassword }) {
       item.resolved = req.body.resolved;
     } else if (section === "subscribers") {
       if (req.body.remove !== true) return fail(res, 422, "Confirm subscriber removal.");
-      write(
+      await write(
         section,
         entries.filter((x) => x !== item),
       );
       return res.json({ message: "Subscriber removed." });
     }
-    write(section, entries);
+    await write(section, entries);
     res.json({ message: "Changes saved." });
   }));
   return api;
 }
-function contentItem(section, b, id) {
+async function contentItem(section, b, id) {
   if (!b || typeof b !== "object") return null;
   if (["archived", "published", "sample", "featured"].some(k => k in b && typeof b[k] !== "boolean")) return null;
   const archived = b.archived === true;
@@ -418,7 +429,7 @@ function contentItem(section, b, id) {
     a.length <= 40 &&
     a.every((x) => shortText(x, 300));
   if (section === "packages")
-    return visible("destinations").some((d) => d.id === b.destinationId) &&
+    return (await visible("destinations")).some((d) => d.id === b.destinationId) &&
       lines(b.included) &&
       lines(b.excluded) &&
       lines(b.itinerary) &&
@@ -475,14 +486,14 @@ function contentItem(section, b, id) {
     image: b.image || "",
   };
 }
-function issueReset(id) {
+async function issueReset(id) {
   const token = crypto.randomBytes(32).toString("hex");
-  transaction(() => {
-    const active = Object.fromEntries(Object.entries(read("resets", {})).filter(
+  await transaction(async () => {
+    const active = Object.fromEntries(Object.entries(await read("resets", {})).filter(
       ([, x]) => x.id !== id && x.until > Date.now(),
     ));
     active[hash(token)] = { id, until: Date.now() + 900000 };
-    write("resets", active);
+    await write("resets", active);
   });
   return token;
 }

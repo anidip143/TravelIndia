@@ -21,7 +21,11 @@ async function api(route, method = "GET", body, token = user) {
   });
   return { status: r.status, body: await r.json() };
 }
+let cleanup;
 before(async () => {
+  cleanup = await require("./test-database").isolatedDatabase();
+  await require("./storage").initialize();
+  await require("./seed").seed();
   const app = require("./index");
   server = app.listen(0, "127.0.0.1");
   await require("node:events").once(server, "listening");
@@ -37,9 +41,9 @@ before(async () => {
     ).body.token;
   user = await register("traveler@example.test");
   admin = await register("operator@example.test");
-  write(
+  await write(
     "users",
-    read("users", []).map((u) => ({
+    (await read("users", [])).map((u) => ({
       ...u,
       role: u.email.startsWith("operator") ? "admin" : "traveler",
     })),
@@ -47,7 +51,7 @@ before(async () => {
 });
 after(async () => {
   await new Promise((r) => server.close(r));
-  require("./storage").close();
+  await require("./storage").close(); await cleanup();
   fs.rmSync(dir, { recursive: true, force: true });
 });
 test("authorized admin can publish, edit and archive content; public registration cannot grant admin", async () => {
@@ -201,7 +205,7 @@ test("production config requires an HTTPS origin and supports a trailing slash",
 test("operator promotion invalidates previous sign-ins and pre-promotion recovery links", async () => {
   const credentials = { email:"new-operator@example.test", password:"operator-test-password" };
   const created = (await api("/auth/register","POST",{name:"New operator",...credentials})).body;
-  const reset = issueReset(created.user.id);
+  const reset = await issueReset(created.user.id);
   require("node:child_process").execFileSync(process.execPath, ["operator.js","promote",credentials.email],
     {cwd:__dirname, env:process.env, stdio:"ignore"});
   assert.equal((await api("/admin","GET",undefined,created.token)).status,401);
@@ -210,13 +214,13 @@ test("operator promotion invalidates previous sign-ins and pre-promotion recover
   assert.equal((await api("/admin","GET",undefined,login.token)).status,200);
 });
 test("recovery revokes sessions, expires single-use tokens and permits login with new password", async () => {
-  const u = read("users", []).find((u) => u.email === "traveler@example.test"),
-    expired = issueReset(u.id);
-  const resets = read("resets", {});
+  const u = (await read("users", [])).find((u) => u.email === "traveler@example.test"),
+    expired = await issueReset(u.id);
+  const resets = await read("resets", {});
   resets[require("node:crypto").createHash("sha256").update(expired).digest("hex")].until = Date.now() - 1;
-  write("resets", resets);
+  await write("resets", resets);
   assert.equal((await api("/auth/reset","POST",{token:expired,password:"expired-test-password"})).status,422);
-  const token = issueReset(u.id);
+  const token = await issueReset(u.id);
   assert.equal(
     (await api("/auth/reset", "POST", { token, password: "replacement-pass" }))
       .status,
