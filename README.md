@@ -1,8 +1,27 @@
 # TravelIndia
 
+![React](https://img.shields.io/badge/React-19-blue?logo=react)
+![Vite](https://img.shields.io/badge/Vite-Frontend-646CFF?logo=vite)
+![Node.js](https://img.shields.io/badge/Node.js-24-green?logo=node.js)
+![Express](https://img.shields.io/badge/Express.js-Backend-black?logo=express)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql)
+![Gemini AI](https://img.shields.io/badge/Gemini-AI-4285F4?logo=google)
+![Vercel](https://img.shields.io/badge/Vercel-Deployed-black?logo=vercel)
+![Render](https://img.shields.io/badge/Render-Backend-46E3B7?logo=render)
+![Neon](https://img.shields.io/badge/Neon-PostgreSQL-00E599)
+
+
 India travel planner built with React/Vite, Express, Gemini and PostgreSQL. The site includes destination guides, demo packages, private itineraries, budgets, booking inquiries and role-protected administration.
 
-**Live demo** · _Add the approved public URL after deployment._
+
+## Live Demo
+
+- **Live Website:** [TravelIndia](https://travel-india-henna.vercel.app)
+- **Backend API:** [API Health Check](https://travelindia-api.onrender.com/api/health)
+- **GitHub Repository:** [Source Code](https://github.com/anidip143/TravelIndia)
+
+> Note: The backend is hosted on Render's free plan. The first request after inactivity may take longer than usual.
+
 
 ## Configure Neon and migrate existing data
 
