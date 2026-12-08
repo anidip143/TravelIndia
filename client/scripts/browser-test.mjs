@@ -110,10 +110,17 @@ try {
   const googleEndpoint = base + "/api/auth/google";
   const googleScript = "https://accounts.google.com/gsi/client";
   const profile = await (await page.request.get(base + "/api/auth/me")).json();
-  await page.route(googleEndpoint, route => {
-    if (route.request().method() === "GET")
+  let configRequests = 0, credentialPosts = 0;
+  await page.route(googleEndpoint, async route => {
+    if (route.request().method() === "GET") {
+      if (++configRequests === 1)
+        return route.fulfill({contentType:"text/html",body:"<p>Starting service</p>"});
+      await new Promise(resolve => setTimeout(resolve, 9000));
       return route.fulfill({json:{enabled:true,clientId:"browser-fixture",nonce:"browser-nonce"}});
+    }
+    credentialPosts++;
     assert.equal(route.request().postDataJSON().credential, "browser-credential");
+    await new Promise(resolve => setTimeout(resolve, 9000));
     return route.fulfill({json:profile});
   });
   await page.route(googleScript, route => route.fulfill({contentType:"application/javascript",body:
@@ -123,8 +130,11 @@ try {
         button.onclick=()=>this.options.callback({credential:"browser-credential"});target.append(button)}
     }}};`}));
   await go("/login?next=%2Fwishlist");
-  await button("Continue with Google").click();
-  await page.waitForURL("**/wishlist");
+  await page.getByRole("status").filter({hasText:"Waiting for the sign-in service"}).waitFor();
+  await button("Continue with Google").click({timeout:20000});
+  await page.waitForURL("**/wishlist", {timeout:20000});
+  assert.equal(configRequests, 2);
+  assert.equal(credentialPosts, 1);
   await page.unroute(googleEndpoint);
   await page.unroute(googleScript);
   await go("/admin");

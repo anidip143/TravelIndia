@@ -35,6 +35,7 @@ export default function GoogleSignIn({ onSuccess }) {
   useEffect(() => { success.current = onSuccess; }, [onSuccess]);
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     const target = container.current;
     function fail(error) {
       if (!active) return;
@@ -45,9 +46,19 @@ export default function GoogleSignIn({ onSuccess }) {
     const timer = setTimeout(async () => {
       try {
         setFailed(false);
-        setStatus("");
-        const config = await googleConfig();
-        if (!active || !config.enabled) return;
+        setStatus("Connecting to Google sign-in…");
+        const slow = setTimeout(() => {
+          if (active) setStatus("Waiting for the sign-in service to start. This can take about a minute.");
+        }, 4000);
+        let config;
+        try {
+          config = await googleConfig(controller.signal);
+        } finally {
+          clearTimeout(slow);
+        }
+        if (!active) return;
+        if (!config.enabled) { setStatus(""); return; }
+        setStatus("Loading the Google button…");
         const google = await loadGoogle();
         if (!active) return;
         google.initialize({ client_id:config.clientId, nonce:config.nonce, ux_mode:"popup",
@@ -62,12 +73,13 @@ export default function GoogleSignIn({ onSuccess }) {
           }
         });
         google.renderButton(target, {type:"standard", theme:"outline", size:"large", shape:"pill", text:"continue_with", logo_alignment:"left", width:Math.min(400,target.clientWidth)});
+        setStatus("");
       } catch (error) { fail(error); }
     }, 0);
-    return () => { active = false; clearTimeout(timer); target.replaceChildren(); };
+    return () => { active = false; controller.abort(); clearTimeout(timer); target.replaceChildren(); };
   }, [attempt]);
   return <><div className="google-signin" ref={container} />
     {status && <p role={failed ? "alert" : "status"}>{status}</p>}
-    {failed && <button type="button" onClick={() => retry(n => n + 1)}>Retry Google sign-in</button>}
+    {failed && <button className="google-retry" type="button" onClick={() => retry(n => n + 1)}>Retry Google sign-in</button>}
   </>;
 }
