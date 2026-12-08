@@ -39,6 +39,8 @@ export function clearAuthSession() {
 
 export const registerUser = (details) => authRequest("/api/auth/register", { method: "POST", body: JSON.stringify(details) });
 export const loginUser = (details) => authRequest("/api/auth/login", { method: "POST", body: JSON.stringify(details) });
+export const googleConfig = () => authRequest("/api/auth/google");
+export const googleLogin = credential => authRequest("/api/auth/google", {method:"POST",body:JSON.stringify({credential})});
 export const getCurrentUser = () => {
   const token = getAuthSession()?.token;
   return authRequest("/api/auth/me", { headers: token && !getAuthSession()?.cookie ? { Authorization: `Bearer ${token}` } : {} });

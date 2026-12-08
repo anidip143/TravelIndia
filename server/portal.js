@@ -84,7 +84,7 @@ function portal({ currentUser, hashPassword }) {
         503,
         "Email recovery is offline. Ask the site operator for a one-time reset link.",
       );
-    const user = (await rows("users")).find((u) => u.email === email && !u.disabled);
+    const user = (await rows("users")).find((u) => u.email === email && !u.disabled && u.passwordHash);
     if (user) {
       const token = await issueReset(user.id);
       const url = new URL(

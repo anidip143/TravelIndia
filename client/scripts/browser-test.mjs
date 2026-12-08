@@ -106,6 +106,27 @@ try {
   await button("Create account").click();
   await page.waitForURL("**/dashboard");
   await dynamic("Demo Traveler");
+  // Exercise the GIS browser callback separately from the server's ID-token tests.
+  const googleEndpoint = base + "/api/auth/google";
+  const googleScript = "https://accounts.google.com/gsi/client";
+  const profile = await (await page.request.get(base + "/api/auth/me")).json();
+  await page.route(googleEndpoint, route => {
+    if (route.request().method() === "GET")
+      return route.fulfill({json:{enabled:true,clientId:"browser-fixture",nonce:"browser-nonce"}});
+    assert.equal(route.request().postDataJSON().credential, "browser-credential");
+    return route.fulfill({json:profile});
+  });
+  await page.route(googleScript, route => route.fulfill({contentType:"application/javascript",body:
+    `window.google={accounts:{id:{
+      initialize(options){this.options=options},
+      renderButton(target){const button=document.createElement("button");button.textContent="Continue with Google";
+        button.onclick=()=>this.options.callback({credential:"browser-credential"});target.append(button)}
+    }}};`}));
+  await go("/login?next=%2Fwishlist");
+  await button("Continue with Google").click();
+  await page.waitForURL("**/wishlist");
+  await page.unroute(googleEndpoint);
+  await page.unroute(googleScript);
   await go("/admin");
   await page
     .getByRole("alert")

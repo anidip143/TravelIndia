@@ -253,3 +253,46 @@ test("requests with an unrecognized browser origin cannot mutate cookie-backed s
   });
   assert.equal(r.status, 403);
 });
+test("Google requests bind verified identities to a single-use browser challenge and cookie session", async t => {
+  const app = require("./index");
+  const original = process.env.GOOGLE_CLIENT_ID;
+  t.after(() => { if(original === undefined) delete process.env.GOOGLE_CLIENT_ID; else process.env.GOOGLE_CLIENT_ID = original; });
+  process.env.GOOGLE_CLIENT_ID = "fixture.apps.googleusercontent.com";
+  const origin = new URL(process.env.CLIENT_URL || "http://localhost:5173").origin;
+  const url = base + "/api/auth/google";
+  async function challenge() {
+    const response = await fetch(url);
+    const {nonce} = await response.json();
+    return {nonce,cookie:response.headers.get("set-cookie").split(";")[0]};
+  }
+  let flow = await challenge();
+  const claims = {iss:"https://accounts.google.com", aud:process.env.GOOGLE_CLIENT_ID, sub:"google-fixture",
+    iat:Math.floor(Date.now()/1000), exp:Math.floor(Date.now()/1000)+3600, email_verified:true, email:"google@example.test", name:"Google Traveler"};
+  let override = {};
+  const provider=t.mock.method(app.locals,"verifyGoogle",async () => ({...claims,nonce:flow.nonce,...override}));
+  const submit = (cookie=flow.cookie) => fetch(url,{method:"POST",headers:{Origin:origin,Cookie:cookie,"Content-Type":"application/json"},body:JSON.stringify({credential:"fixture"})});
+  assert.equal((await submit("")).status,401);
+  provider.mock.mockImplementationOnce(async () => {throw Error("Invalid provider signature");});
+  assert.equal((await submit()).status,401);
+  for(const invalid of [{nonce:"wrong"},{email_verified:false},{aud:"another-client"},{azp:"another-client"},{exp:1},{iss:"other"}]){
+    override=invalid; assert.equal((await submit()).status,401);
+  }
+  override={email:"traveler@example.test"};
+  assert.equal((await submit()).status,409);
+  override={};
+  const first=await submit();
+  assert.equal(first.status,200);
+  const result=await first.json();
+  assert.equal(result.user.role,"traveler");
+  assert.equal(result.token,undefined);
+  const session=first.headers.getSetCookie().find(value=>value.startsWith("ti_session="));
+  assert.match(session,/HttpOnly/);
+  const me=await fetch(base+"/api/auth/me",{headers:{Cookie:session.split(";")[0]}});
+  assert.equal((await me.json()).user.id,result.user.id);
+  assert.equal((await submit()).status,401);
+  flow=await challenge();
+  assert.equal((await (await submit()).json()).user.id,result.user.id);
+  await write("users",(await read("users",[])).map(u=>u.id===result.user.id?{...u,disabled:true}:u));
+  flow=await challenge();
+  assert.equal((await submit()).status,403);
+});

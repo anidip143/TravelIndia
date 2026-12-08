@@ -19,7 +19,7 @@ const textField = value => typeof value === "string" ? value : "";
 const validNumber = value => (typeof value === "number" || (typeof value === "string" && value.trim() !== "")) && Number.isFinite(Number(value));
 if(process.env.TRUST_PROXY_HOPS==="1")app.set("trust proxy",1);
 app.disable("x-powered-by");
-app.use(require("helmet")({referrerPolicy:{policy:"strict-origin-when-cross-origin"},contentSecurityPolicy:{directives:{imgSrc:["'self'","data:","https:"],frameSrc:["https://www.google.com"],mediaSrc:["'self'","https://videos.pexels.com"],fontSrc:["'self'","https://fonts.gstatic.com","data:"],styleSrc:["'self'","'unsafe-inline'","https://fonts.googleapis.com"],upgradeInsecureRequests:process.env.NODE_ENV==="production"?[]:null}},crossOriginResourcePolicy:{policy:"cross-origin"}}));
+app.use(require("helmet")({referrerPolicy:{policy:"strict-origin-when-cross-origin"},contentSecurityPolicy:{directives:{imgSrc:["'self'","data:","https:"],scriptSrc:["'self'","https://accounts.google.com/gsi/client"],connectSrc:["'self'","https://accounts.google.com/gsi/"],frameSrc:["https://www.google.com","https://accounts.google.com/gsi/"],mediaSrc:["'self'","https://videos.pexels.com"],fontSrc:["'self'","https://fonts.gstatic.com","data:"],styleSrc:["'self'","'unsafe-inline'","https://fonts.googleapis.com","https://accounts.google.com/gsi/style"],upgradeInsecureRequests:process.env.NODE_ENV==="production"?[]:null}},crossOriginOpenerPolicy:{policy:"same-origin-allow-popups"},crossOriginResourcePolicy:{policy:"cross-origin"}}));
 app.use(cors({origin,credentials:true}));
 app.use("/api", (req,res,next)=>{
   if(req.headers.origin && !["GET","HEAD","OPTIONS"].includes(req.method) && req.headers.origin!==origin && !(process.env.NODE_ENV!=="production" && req.headers.origin===req.protocol+"://"+req.get("host")))return res.status(403).json({message:"Unrecognized request origin."});
@@ -30,7 +30,7 @@ app.get("/api/health", async (_req, res) => {
   res.json({ ok: true, timestamp: new Date().toISOString() });
 });
 app.use("/api",rateLimit({windowMs:60000,limit:600,standardHeaders:"draft-7",legacyHeaders:false,message:{message:"Too many requests. Retry in a minute."}}));
-app.use(["/api/auth/login","/api/auth/register","/api/auth/reset","/api/auth/forgot","/api/trip"],rateLimit({windowMs:600000,limit:35,message:{message:"Please wait before trying again."}}));
+app.use(["/api/auth/google","/api/auth/login","/api/auth/register","/api/auth/reset","/api/auth/forgot","/api/trip"],rateLimit({windowMs:600000,limit:35,message:{message:"Please wait before trying again."}}));
 app.use(["/api/contact", "/api/newsletter", "/api/bookings"], rateLimit({windowMs:600000,limit:35,message:{message:"Too many submissions. Please try again later."}}));
 app.use(express.json({ limit: "1mb" }));
 
@@ -71,6 +71,7 @@ async function currentUser(req) {
   return (await readUsers()).find((user) => !user.disabled && user.id === session.userId) || null;
 }
 
+require("./google-auth").googleAuth(app, {origin, createSession, publicUser});
 app.use("/api",portal({currentUser,hashPassword}));
 app.use("/api/planner", planner(currentUser));
 const formatDestination = (destination) => ({ ...destination, priceFormatted: `₹${destination.price.toLocaleString("en-IN")}` });

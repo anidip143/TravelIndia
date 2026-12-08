@@ -26,6 +26,7 @@ async function run() {
   } else if (action === "reset") {
     const origin = clientOrigin(process.env.CLIENT_URL, process.env.NODE_ENV === "production");
     const user = account(await read("users", []));
+    if (!user.passwordHash) throw Error("Use Google account recovery for this account.");
     console.log(origin + "/reset-password#" + await issueReset(user.id));
   } else {
     throw new Error("Use promote or reset followed by an existing account email.");
