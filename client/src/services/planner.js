@@ -10,7 +10,7 @@ function subscribe(refresh) {
     window.removeEventListener("travelindia-auth-change", refresh);
   };
 }
-export const useToken = () => useSyncExternalStore(subscribe, () => getAuthSession()?.token || "");
+export const useToken = () => useSyncExternalStore(subscribe, () => getAuthSession()?.user?.id || "");
 export const send = (url, method, body) => request(url, { method, body: JSON.stringify(body) });
 export const signInLink = () => "/auth?next=" + encodeURIComponent(location.pathname + location.search);
 export const money = paise => (paise / 100).toLocaleString("en-IN", { style: "currency", currency: "INR" });

@@ -9,11 +9,11 @@ export async function request(path, options = {}) {
     const response = await fetch(`${API_URL}${path}`, {
       ...options,
       credentials:"include",
-      headers: { "Content-Type": "application/json", ...(session?.token && !session?.cookie ? { Authorization: "Bearer " + session.token } : {}), ...options.headers },
+      headers: { "Content-Type": "application/json", ...options.headers },
       signal: controller.signal,
     });
     const data = await response.json().catch(() => ({}));
-    if (response.status === 401 && session && session.token === getAuthSession()?.token && path !== "/api/auth/login") clearAuthSession();
+    if (response.status === 401 && session && session.revision === getAuthSession()?.revision && path !== "/api/auth/login") clearAuthSession();
     if (!response.ok) throw Object.assign(new Error(data.message || "We couldn’t complete that request."), { status: response.status });
     return data;
   } catch (error) {

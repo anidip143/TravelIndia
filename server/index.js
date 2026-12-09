@@ -30,7 +30,8 @@ app.get("/api/health", async (_req, res) => {
   res.json({ ok: true, timestamp: new Date().toISOString() });
 });
 app.use("/api",rateLimit({windowMs:60000,limit:600,standardHeaders:"draft-7",legacyHeaders:false,message:{message:"Too many requests. Retry in a minute."}}));
-app.use(["/api/auth/google","/api/auth/login","/api/auth/register","/api/auth/reset","/api/auth/forgot","/api/trip"],rateLimit({windowMs:600000,limit:35,message:{message:"Please wait before trying again."}}));
+app.use("/api/auth/google", rateLimit({windowMs:600000, limit:60, skip:req=>req.method!=="GET", message:{message:"Too many sign-in attempts. Please try again later."}}));
+app.use(["/api/auth/google","/api/auth/login","/api/auth/register","/api/auth/reset","/api/auth/forgot","/api/trip"],rateLimit({windowMs:600000,limit:35,skip:req=>req.method==="GET",message:{message:"Please wait before trying again."}}));
 app.use(["/api/contact", "/api/newsletter", "/api/bookings"], rateLimit({windowMs:600000,limit:35,message:{message:"Too many submissions. Please try again later."}}));
 app.use(express.json({ limit: "1mb" }));
 
@@ -71,7 +72,7 @@ async function currentUser(req) {
   return (await readUsers()).find((user) => !user.disabled && user.id === session.userId) || null;
 }
 
-require("./google-auth").googleAuth(app, {origin, createSession, publicUser});
+require("./google-auth").googleAuth(app, {origin, createSession, publicUser, passwordMatches});
 app.use("/api",portal({currentUser,hashPassword}));
 app.use("/api/planner", planner(currentUser));
 const formatDestination = (destination) => ({ ...destination, priceFormatted: `₹${destination.price.toLocaleString("en-IN")}` });
@@ -90,7 +91,8 @@ app.post("/api/auth/register", mutation(async (req, res) => {
   const users = await readUsers();
   if (users.some((user) => user.email === email)) return res.status(409).json({ message: "An account already exists for this email. Please sign in instead." });
 
-  const user = { id: crypto.randomUUID(), name, email, passwordHash: hashPassword(password), createdAt: new Date().toISOString() };
+  const now = new Date().toISOString();
+  const user = { id: crypto.randomUUID(), name, email, authProvider:"password", passwordHash: hashPassword(password), createdAt: now, lastLoginAt: now };
   users.push(user);
   await writeUsers(users);
   return res.status(201).json({ user: publicUser(user), token: await createSession(user,res), message: "Your account is ready." });
@@ -99,8 +101,11 @@ app.post("/api/auth/register", mutation(async (req, res) => {
 app.post("/api/auth/login", mutation(async (req, res) => {
   const email = textField(req.body?.email).trim().toLowerCase();
   const password = textField(req.body?.password);
-  const user = (await readUsers()).find((item) => item.email === email);
+  const users = await readUsers();
+  const user = users.find((item) => item.email === email);
   if (!user || user.disabled || !passwordMatches(password, user.passwordHash)) return res.status(401).json({ message: "Email or password is incorrect." });
+  user.lastLoginAt = new Date().toISOString();
+  await writeUsers(users);
   return res.json({ user: publicUser(user), token: await createSession(user,res), message: `Welcome back, ${user.name.split(" ")[0]}.` });
 }));
 
@@ -108,6 +113,11 @@ app.get("/api/auth/me", async (req, res) => {
   const user = await currentUser(req);
   if (!user) return res.status(401).json({ message: "Your session has ended. Please sign in again." });
   return res.json({ user: publicUser(user) });
+});
+
+app.get("/api/auth/session", async (req, res) => {
+  const user = await currentUser(req);
+  res.json({ user: user ? publicUser(user) : null });
 });
 
 app.post("/api/auth/logout", mutation(async (req, res) => {
@@ -249,3 +259,4 @@ async function start() {
 }
 if (require.main === module) start().catch(()=>{console.error("Database startup failed. Verify DATABASE_URL and connectivity.");process.exitCode=1;require("./storage").close();});
 module.exports = app;
+module.exports.start = start;

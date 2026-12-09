@@ -5,6 +5,8 @@ import { BrowserRouter } from "react-router-dom";
 import "./index.css";
 import App from "./App.jsx";
 import "leaflet/dist/leaflet.css";
+import { restoreAuthSession } from "./services/auth";
+void restoreAuthSession();
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter

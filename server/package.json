@@ -6,7 +6,7 @@
   "scripts": {
     "seed": "node -r dotenv/config seed.js",
     "operator": "node operator.js",
-    "test": "node --test planner.test.js portal.test.js storage.test.js",
+    "test": "node --test planner.test.js portal.test.js storage.test.js google-auth.test.js",
     "start": "node index.js",
     "dev": "node --watch index.js",
     "migrate:sqlite": "node migrate-sqlite.js"

@@ -1,7 +1,7 @@
-import { API_URL } from "./apiOrigin";
 const SESSION_KEY = "travelindia-auth-session";
+let memorySession = null;
 
-async function authRequest(path, options = {}, { timeoutMs = 8000, retryStartup = false } = {}) {
+async function authRequest(path, options = {}, { timeoutMs = 90000, retryStartup = false } = {}) {
   const controller = new AbortController();
   const abort = () => controller.abort();
   const timer = window.setTimeout(abort, timeoutMs);
@@ -9,7 +9,7 @@ async function authRequest(path, options = {}, { timeoutMs = 8000, retryStartup 
   if (options.signal?.aborted) abort();
   try {
     for (;;) {
-      const response = await fetch(`${API_URL}${path}`, {
+      const response = await fetch(path, {
         ...options,
         headers: { Accept: "application/json", "Content-Type": "application/json", "X-Session-Mode":"cookie", ...options.headers },
         credentials:"include",
@@ -24,7 +24,7 @@ async function authRequest(path, options = {}, { timeoutMs = 8000, retryStartup 
         continue;
       }
       const data = isJson ? await response.json() : {};
-      if (!response.ok || !isJson) throw new Error(data.message || "The sign-in service is unavailable. Please try again.");
+      if (!response.ok || !isJson) throw Object.assign(new Error(data.message || "The sign-in service is unavailable. Please try again."), { code:data.code, status:response.status });
       return data;
     }
   } catch (error) {
@@ -38,17 +38,38 @@ async function authRequest(path, options = {}, { timeoutMs = 8000, retryStartup 
 }
 
 export function getAuthSession() {
-  try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch { return null; }
+  try {
+    const cached = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    if (cached && ("token" in cached || "cookie" in cached)) {
+      if (!cached.user?.id) { localStorage.removeItem(SESSION_KEY); return null; }
+      const migrated = {user:cached.user, revision:crypto.randomUUID()};
+      localStorage.setItem(SESSION_KEY, JSON.stringify(migrated));
+      return migrated;
+    }
+    return cached;
+  } catch { return memorySession; }
 }
 
 export function storeAuthSession(session) {
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  memorySession = {user:session.user, revision:crypto.randomUUID()};
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(memorySession)); } catch { /* Cookies still authenticate the browser. */ }
   window.dispatchEvent(new Event("travelindia-auth-change"));
 }
 
 export function clearAuthSession() {
-  localStorage.removeItem(SESSION_KEY);
+  memorySession = null;
+  try { localStorage.removeItem(SESSION_KEY); } catch { /* Storage may be disabled. */ }
   window.dispatchEvent(new Event("travelindia-auth-change"));
+}
+
+export async function restoreAuthSession() {
+  const cached = getAuthSession();
+  try {
+    const {user} = await authRequest("/api/auth/session", {cache:"no-store"}, {retryStartup:true});
+    if (getAuthSession()?.revision !== cached?.revision) return;
+    if (user && JSON.stringify(user) !== JSON.stringify(cached?.user)) storeAuthSession({user});
+    if (!user && cached) clearAuthSession();
+  } catch { /* A temporary outage must not sign the traveler out. */ }
 }
 
 export const registerUser = (details) => authRequest("/api/auth/register", { method: "POST", body: JSON.stringify(details) });
@@ -56,11 +77,6 @@ export const loginUser = (details) => authRequest("/api/auth/login", { method: "
 // Only discovery can be repeated. The credential POST consumes a one-time challenge.
 export const googleConfig = signal => authRequest("/api/auth/google", {signal, cache:"no-store"}, {timeoutMs:90000, retryStartup:true});
 export const googleLogin = credential => authRequest("/api/auth/google", {method:"POST",body:JSON.stringify({credential})}, {timeoutMs:90000});
-export const getCurrentUser = () => {
-  const token = getAuthSession()?.token;
-  return authRequest("/api/auth/me", { headers: token && !getAuthSession()?.cookie ? { Authorization: `Bearer ${token}` } : {} });
-};
-export const logoutUser = () => {
-  const token = getAuthSession()?.token;
-  return authRequest("/api/auth/logout", { method: "POST", headers: token && !getAuthSession()?.cookie ? { Authorization: `Bearer ${token}` } : {} });
-};
+export const linkGoogle = (challengeId, password) => authRequest("/api/auth/google/link", {method:"POST",body:JSON.stringify({challengeId,password})}, {timeoutMs:90000});
+export const getCurrentUser = () => authRequest("/api/auth/me", {cache:"no-store"}, {timeoutMs:90000, retryStartup:true});
+export const logoutUser = () => authRequest("/api/auth/logout", { method:"POST" });

@@ -132,6 +132,11 @@ export function Info() {
           registration stores your email address. Authentication uses a session
           cookie and a browser-local account indicator.
         </p>
+        <p>
+          If you choose Google sign-in, TravelIndia uses your verified Google identifier,
+          name, email and profile picture URL to create or link your account. We record
+          when you last signed in. Linking an existing password account requires its password.
+        </p>
         <h2>Optional external services</h2>
         <p>
           When configured, the AI provider receives your trip brief. Maps and

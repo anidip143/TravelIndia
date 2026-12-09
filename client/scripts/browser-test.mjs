@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
+import { loadEnv } from "vite";
 const root = fileURLToPath(new URL("../../", import.meta.url)),
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "travelindia-browser-"));
 const socket = net.createServer();
@@ -17,6 +18,8 @@ await new Promise((r) => socket.close(r));
 const base = "http://127.0.0.1:" + port,
   serverDir = path.join(root, "server");
 const {isolatedDatabase} = await import("../../server/test-database.js");
+const googleClientId = loadEnv("production", path.join(root,"client"), "VITE_GOOGLE_CLIENT_ID").VITE_GOOGLE_CLIENT_ID;
+assert.ok(googleClientId, "Set VITE_GOOGLE_CLIENT_ID for the browser test and its preceding Vite build.");
 const cleanupDatabase = await isolatedDatabase();
 const env = {
   ...process.env,
@@ -24,10 +27,11 @@ const env = {
   CLIENT_URL: base,
   DATA_DIR: dir,
   GEMINI_API_KEY: "",
+  GOOGLE_CLIENT_ID: googleClientId,
   SMTP_URL: "",
   NODE_ENV: "test",
 };
-const launch = () => spawn(process.execPath, ["index.js"], {
+const launch = () => spawn(process.execPath, [path.join(root, "client/scripts/browser-test-api.cjs")], {
   cwd: serverDir,
   env,
   stdio: "ignore",
@@ -98,7 +102,10 @@ try {
   const dynamic = (text) =>
     page.getByText(text, { exact: true }).first().waitFor();
   const links = new Set();
+  const googleEndpoint = base + "/api/auth/google";
+  await page.route(googleEndpoint, route=>route.fulfill({json:{enabled:false}}));
   await go("/register");
+  await page.getByRole("alert").filter({hasText:"Google sign-in isn't configured"}).waitFor();
   await page.locator("[name=name]").fill("Demo Traveler");
   await page.locator("[name=email]").fill("browser@example.test");
   await page.locator("[name=password]").fill("test-only-password");
@@ -107,36 +114,44 @@ try {
   await page.waitForURL("**/dashboard");
   await dynamic("Demo Traveler");
   // Exercise the GIS browser callback separately from the server's ID-token tests.
-  const googleEndpoint = base + "/api/auth/google";
+  await page.unroute(googleEndpoint);
   const googleScript = "https://accounts.google.com/gsi/client";
-  const profile = await (await page.request.get(base + "/api/auth/me")).json();
+  await button("Sign out").click();
+  await page.getByRole("link", {name:"Sign in",exact:true}).waitFor();
   let configRequests = 0, credentialPosts = 0;
   await page.route(googleEndpoint, async route => {
     if (route.request().method() === "GET") {
       if (++configRequests === 1)
         return route.fulfill({contentType:"text/html",body:"<p>Starting service</p>"});
       await new Promise(resolve => setTimeout(resolve, 9000));
-      return route.fulfill({json:{enabled:true,clientId:"browser-fixture",nonce:"browser-nonce"}});
+      return route.continue();
     }
     credentialPosts++;
-    assert.equal(route.request().postDataJSON().credential, "browser-credential");
+    assert.match(route.request().postDataJSON().credential, /^browser-fixture\.[0-9a-f]{64}$/);
     await new Promise(resolve => setTimeout(resolve, 9000));
-    return route.fulfill({json:profile});
+    return route.continue();
   });
   await page.route(googleScript, route => route.fulfill({contentType:"application/javascript",body:
     `window.google={accounts:{id:{
       initialize(options){this.options=options},
       renderButton(target){const button=document.createElement("button");button.textContent="Continue with Google";
-        button.onclick=()=>this.options.callback({credential:"browser-credential"});target.append(button)}
+        button.onclick=()=>this.options.callback({credential:"browser-fixture."+this.options.nonce});target.append(button)}
     }}};`}));
   await go("/login?next=%2Fwishlist");
   await page.getByRole("status").filter({hasText:"Waiting for the sign-in service"}).waitFor();
   await button("Continue with Google").click({timeout:20000});
+  await page.getByLabel("Current TravelIndia password").fill("test-only-password",{timeout:20000});
+  await button("Link Google and sign in").click();
   await page.waitForURL("**/wishlist", {timeout:20000});
+  await page.evaluate(()=>localStorage.removeItem("travelindia-auth-session"));
+  await page.reload();
+  assert.equal((await page.request.get(base+"/api/auth/me")).status(),200);
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem("travelindia-auth-session"))?.user?.email === "browser@example.test");
+  const cachedProfile=await page.evaluate(()=>JSON.parse(localStorage.getItem("travelindia-auth-session")));
+  assert.deepEqual(Object.keys(cachedProfile).sort(),["revision","user"]);
   assert.equal(configRequests, 2);
   assert.equal(credentialPosts, 1);
   await page.unroute(googleEndpoint);
-  await page.unroute(googleScript);
   await go("/admin");
   await page
     .getByRole("alert")

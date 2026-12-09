@@ -24,7 +24,7 @@ function Auth() {
   const update = (event) => setForm((previous) => ({ ...previous, [event.target.name]: event.target.value }));
   const changeMode = (nextSignup) => { setSignup(nextSignup); setError(""); setMessage(""); setForm(emptyForm); };
   function completeLogin(response) {
-      storeAuthSession({ token: response.user.id, cookie: true, user: response.user });
+      storeAuthSession({ user: response.user });
       setMessage(response.message || "You are signed in.");
       navigate(/^\/(trip-planner|destination|dashboard|wishlist|booking|admin)(\/|\?|$)/.test(next) ? next : "/", { replace: true });
   }
